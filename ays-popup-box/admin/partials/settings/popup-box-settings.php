@@ -435,6 +435,22 @@ $categories_title_length = (isset($options['categories_title_length']) && intval
                                     <div class="col-sm-12" style="padding:20px;">
                                         <div class="form-group row">
                                             <div class="col-sm-4">
+                                                <label for="ays_pb_categories_count">
+                                                    <?php echo esc_html__( "Show popup categories count", "ays-popup-box" ); ?>
+                                                    <a class="ays_help" data-toggle="tooltip" title="<?php echo esc_attr( esc_html__("Put this shortcode on a page to show the total count of popup categories.","ays-popup-box") ); ?>">
+                                                            <img src="<?php echo esc_url(AYS_PB_ADMIN_URL) . "/images/icons/info-circle.svg"?>">
+                                                    </a>
+                                                </label>
+                                            </div>
+                                            <div class="col-sm-8">
+                                                <input type="text" id="ays_pb_categories_count" class="ays-text-input" onclick="this.setSelectionRange(0, this.value.length)" readonly="" value='[ays_pb_categories_count"]'>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="col-sm-12" style="padding:20px;">
+                                        <div class="form-group row">
+                                            <div class="col-sm-4">
                                                 <label for="ays_pb_current_author">
                                                     <?php echo esc_html__( "Show current popup author", "ays-popup-box" ); ?>
                                                     <a class="ays_help" data-toggle="tooltip" title="<?php echo esc_attr( esc_html__("It will show the current author of the particular popup.","ays-popup-box") ); ?>">
