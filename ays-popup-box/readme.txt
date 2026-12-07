@@ -3,8 +3,8 @@ Contributors: ays-pro
 Donate link: https://popup-plugin.com
 Tags: popup, popups, exit popup, pop up, modal
 Requires at least: 4.0
-Tested up to: 7.1
-Stable tag: 6.5.0
+Tested up to: 7.2
+Stable tag: 6.5.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -309,6 +309,10 @@ After clearing the caches, try to check the case with either the **Incognito mod
 
 
 == Changelog ==
+
+= 6.5.1 ( Dec 08, 2026 ) =
+* Improved: Made some changes to the admin dashboard
+* Tested: Compatible up to WordPress 7.2
 
 = 6.5.0 ( Dec 01, 2026 ) =
 * Added: Popup categories count shortcode to the General Settings page
