@@ -4343,10 +4343,11 @@ class Ays_Pb_Public_Templates {
         $creation_date = ( isset( $popup_options->create_date ) && $popup_options->create_date != "" ) ? date_i18n( get_option( 'date_format' ), strtotime( $popup_options->create_date ) ) : '';
 
         // Current date
-        $current_date  = date_i18n( 'M d, Y', current_time('timestamp') );
-        $current_time  = date_i18n( get_option( 'time_format' ), current_time('timestamp') );
-        $current_day   = date_i18n( 'l', current_time('timestamp') );
-        $current_month = date_i18n( 'F', current_time('timestamp') );
+        $current_date   = date_i18n( 'M d, Y', current_time('timestamp') );
+        $current_time   = date_i18n( get_option( 'time_format' ), current_time('timestamp') );
+        $current_day    = date_i18n( 'l', current_time('timestamp') );
+        $current_month  = date_i18n( 'F', current_time('timestamp') );
+        $current_year   = date_i18n( 'Y', current_time('timestamp') );
 
         if (is_user_logged_in()) {
             $current_user_id = get_current_user_id();
@@ -4396,44 +4397,45 @@ class Ays_Pb_Public_Templates {
         }
 
         $message_variables_data = array(
-            'popup_title'                                       => $popup_title,
-            'popup_category_title'                              => $popup_category_title,
-            'popup_category_description'                        => $popup_category_description,
-            'user_name'                                         => $user_display_name,
-            'user_email'                                        => $user_email,
-            'user_first_name'                                   => $user_first_name,
-            'user_last_name'                                    => $user_last_name,
-            'user_nickname'                                     => $user_nickname,
-            'user_wordpress_roles'                              => $user_wordpress_roles,
-            'user_ip_address'                                   => $user_ip_address,
-            'user_id'                                           => $current_user_id,
-            'user_registered'                                   => $user_registered,
-            'user_website_url'                                  => $user_website_url,
-            'admin_email'                                       => $super_admin_email,
-            'current_popup_author'                              => $current_popup_author,
-            'current_popup_author_email'                        => $current_popup_author_email,
-            'current_popup_author_nickname'                     => $current_popup_author_nickname,
-            'current_popup_author_display_name'                 => $current_popup_author_display_name,
-            'current_popup_author_website_url'                  => $current_popup_author_website_url,
-            'current_popup_author_registered'                   => $current_popup_author_registered,
-            'current_popup_page_link'                           => $popup_current_page_link_html,
-            'creation_date'                                     => $creation_date,
-            'current_date'                                      => $current_date,
-            'current_time'                                      => $current_time,
-            'current_day'                                       => $current_day,
-            'current_month'                                     => $current_month,
-            'post_author_nickname'                              => $post_author_nickname,
-            'post_author_email'                                 => $post_author_email,
-            'post_author_first_name'                            => $post_author_first_name,
-            'post_author_last_name'                             => $post_author_last_name,
-            'post_author_display_name'                          => $post_author_display_name,
-            'post_author_website_url'                           => $post_author_website_url,
-            'post_author_roles'                                 => $post_author_roles,
-            'post_title'                                        => $post_title,
-            'post_id'                                           => $post_id,
-            'site_title'                                        => $get_site_title,
-            'site_description'                                  => $get_site_description,
-            'home_page_url'                                     => $home_page_url,
+            'popup_title'                        => $popup_title,
+            'popup_category_title'               => $popup_category_title,
+            'popup_category_description'         => $popup_category_description,
+            'user_name'                          => $user_display_name,
+            'user_email'                         => $user_email,
+            'user_first_name'                    => $user_first_name,
+            'user_last_name'                     => $user_last_name,
+            'user_nickname'                      => $user_nickname,
+            'user_wordpress_roles'               => $user_wordpress_roles,
+            'user_ip_address'                    => $user_ip_address,
+            'user_id'                            => $current_user_id,
+            'user_registered'                    => $user_registered,
+            'user_website_url'                   => $user_website_url,
+            'admin_email'                        => $super_admin_email,
+            'current_popup_author'               => $current_popup_author,
+            'current_popup_author_email'         => $current_popup_author_email,
+            'current_popup_author_nickname'      => $current_popup_author_nickname,
+            'current_popup_author_display_name'  => $current_popup_author_display_name,
+            'current_popup_author_website_url'   => $current_popup_author_website_url,
+            'current_popup_author_registered'    => $current_popup_author_registered,
+            'current_popup_page_link'            => $popup_current_page_link_html,
+            'creation_date'                      => $creation_date,
+            'current_date'                       => $current_date,
+            'current_time'                       => $current_time,
+            'current_day'                        => $current_day,
+            'current_month'                      => $current_month,
+            'current_year'                       => $current_year,
+            'post_author_nickname'               => $post_author_nickname,
+            'post_author_email'                  => $post_author_email,
+            'post_author_first_name'             => $post_author_first_name,
+            'post_author_last_name'              => $post_author_last_name,
+            'post_author_display_name'           => $post_author_display_name,
+            'post_author_website_url'            => $post_author_website_url,
+            'post_author_roles'                  => $post_author_roles,
+            'post_title'                         => $post_title,
+            'post_id'                            => $post_id,
+            'site_title'                         => $get_site_title,
+            'site_description'                   => $get_site_description,
+            'home_page_url'                      => $home_page_url,
         );      
 
         return $message_variables_data;

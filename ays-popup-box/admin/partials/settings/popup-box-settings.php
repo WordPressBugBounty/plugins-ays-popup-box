@@ -828,7 +828,16 @@ $categories_title_length = (isset($options['categories_title_length']) && intval
                                         <span style="font-size:18px;">
                                             <?php echo esc_html__( "It will show the current month upon opening a popup.", "ays-popup-box"); ?>
                                         </span>
-                                    </p>                                
+                                    </p>
+                                    <p class="vmessage">
+                                        <strong>
+                                            <input type="text" onClick="this.setSelectionRange(0, this.value.length)" readonly value="%%current_year%%" class='ays-pb-message-variables-inputs'/>
+                                        </strong>
+                                        <span> - </span>
+                                        <span style="font-size:18px;">
+                                            <?php echo esc_html__( "It will show the current year upon opening a popup.", "ays-popup-box"); ?>
+                                        </span>
+                                    </p>
                                     <p class="vmessage">
                                         <strong>
                                             <input type="text" onClick="this.setSelectionRange(0, this.value.length)" readonly value="%%post_author_nickname%%" class='ays-pb-message-variables-inputs'/>

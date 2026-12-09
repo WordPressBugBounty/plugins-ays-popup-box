@@ -310,6 +310,9 @@ After clearing the caches, try to check the case with either the **Incognito mod
 
 == Changelog ==
 
+= 6.5.2 ( Dec 10, 2026 ) =
+* Added: Current year message variable
+
 = 6.5.1 ( Dec 08, 2026 ) =
 * Improved: Made some changes to the admin dashboard
 * Tested: Compatible up to WordPress 7.2
