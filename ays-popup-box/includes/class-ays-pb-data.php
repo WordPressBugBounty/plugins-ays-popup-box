@@ -69,19 +69,33 @@ class Ays_Pb_Data {
         return $options;
     }
 
-    public static function replace_message_variables($content, $data){
-        foreach($data as $variable => $value){
+    public static function replace_message_variables($content, $data) {
+        foreach ($data as $variable => $value) {
             if (is_array($value)) {
                 $value = implode(', ', $value);
             } elseif (is_object($value)) {
                 $value = '';
             }
+
+            $value = (string) $value;
+
+            // Escape user-provided HTML.
+            $value = esc_html($value);
+
+            // Prevent user-provided shortcode execution.
+            $value = str_replace(
+                array('[', ']'),
+                array('&#91;', '&#93;'),
+                $value
+            );
+
             $content = str_replace(
-                "%%".$variable."%%",
-                (string) $value,
+                "%%" . $variable . "%%",
+                $value,
                 $content
             );
         }
+
         return $content;
     }
 

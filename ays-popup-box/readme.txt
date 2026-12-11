@@ -4,7 +4,7 @@ Donate link: https://popup-plugin.com
 Tags: popup, popups, exit popup, pop up, modal
 Requires at least: 4.0
 Tested up to: 7.2
-Stable tag: 6.5.1
+Stable tag: 6.5.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -310,7 +310,10 @@ After clearing the caches, try to check the case with either the **Incognito mod
 
 == Changelog ==
 
-= 6.5.2 ( Dec 10, 2026 ) =
+= 6.5.3 ( Dec 11, 2026 ) =
+* Fixed: Prevented shortcode execution through user-provided message variables
+
+= 6.5.2 ( Dec 09, 2026 ) =
 * Added: Current year message variable
 
 = 6.5.1 ( Dec 08, 2026 ) =
