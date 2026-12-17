@@ -1,0 +1,2393 @@
+<?php
+
+class Ays_Pb_Data {
+
+    public static function ays_version_compare($version1, $operator, $version2) {
+        $_fv = intval ( trim ( str_replace ( '.', '', $version1 ) ) );
+        $_sv = intval ( trim ( str_replace ( '.', '', $version2 ) ) );
+
+        if (strlen ( $_fv ) > strlen ( $_sv )) {
+            $_sv = str_pad ( $_sv, strlen ( $_fv ), 0 );
+        }
+
+        if (strlen ( $_fv ) < strlen ( $_sv )) {
+            $_fv = str_pad ( $_fv, strlen ( $_sv ), 0 );
+        }
+
+        return version_compare ( ( string ) $_fv, ( string ) $_sv, $operator );
+    }
+
+    public static function get_max_id() {
+        global $wpdb;
+        $pb_table = $wpdb->prefix . 'ays_pb';
+
+        $sql = "SELECT max(id) FROM {$pb_table}";
+
+        $result = $wpdb->get_var($sql);
+
+        return $result;
+    }
+
+    public static function get_popups() {
+        global $wpdb;
+        $popups_table = esc_sql($wpdb->prefix . 'ays_pb');
+
+        $sql = "SELECT id, title
+                FROM {$popups_table}";
+
+        $popups = $wpdb->get_results($sql , "ARRAY_A");
+
+        return $popups;
+    }
+
+    public static function get_pb_by_id( $id ){
+        global $wpdb;
+
+        $ays_pb_table = $wpdb->prefix . 'ays_pb';
+
+        $results = '';
+        if($id != null){
+            $sql = "SELECT * FROM {$ays_pb_table} WHERE id =".$id;
+            $results = $wpdb->get_results( $sql, 'ARRAY_A' );
+        }
+
+        return $results;
+    }
+
+    public static function get_pb_options_by_id( $id ){
+        global $wpdb;
+        $ays_pb_table = $wpdb->prefix .'ays_pb';
+
+        $options = '';
+        if($id != null){
+            $sql = "SELECT options FROM {$ays_pb_table} WHERE id =".$id;
+            $results = $wpdb->get_row( $sql, 'ARRAY_A' );
+
+            $options = ( json_decode($results['options'], true) != null ) ? json_decode($results['options'], true) : array();
+        }
+
+        return $options;
+    }
+
+    public static function replace_message_variables($content, $data) {
+        $html_variables = array(
+            'current_popup_author_website_url',
+            'current_popup_page_link',
+            'home_page_url',
+            'post_author_website_url',
+            'user_website_url',
+        );
+
+        foreach ($data as $variable => $value) {
+            if (is_array($value)) {
+                $value = implode(', ', $value);
+            } elseif (is_object($value)) {
+                $value = '';
+            }
+
+            $value = (string) $value;
+
+            if (in_array($variable, $html_variables, true)) {
+                // Allow safe HTML for HTML-based message variables.
+                $value = wp_kses_post($value);
+            } else {
+                // Escape plain text message variables.
+                $value = esc_html($value);
+            }
+
+            // Prevent shortcode execution through message variables.
+            $value = str_replace(
+                array('[', ']'),
+                array('&#91;', '&#93;'),
+                $value
+            );
+
+            $content = str_replace(
+                "%%" . $variable . "%%",
+                $value,
+                $content
+            );
+        }
+
+        return $content;
+    }
+
+    public static function get_category_by_id($id){
+        global $wpdb;
+
+        $ays_pb_category_table = $wpdb->prefix .'ays_pb_categories';
+
+        $results = '';
+        if($id != null){
+            $sql = "SELECT * FROM {$ays_pb_category_table} WHERE id =".$id;
+            $results = $wpdb->get_row( $sql, 'ARRAY_A' );
+        }
+
+        return $results;
+    }
+
+    public static function get_user_profile_data(){
+
+        $user_first_name = '';
+        $user_last_name  = '';
+        $user_nickname   = '';
+        $user_wordpress_roles = '';
+        $user_id = get_current_user_id();
+        if($user_id != 0){
+            $usermeta = get_user_meta( $user_id );
+            if($usermeta !== null){
+                $user_first_name = (isset($usermeta['first_name'][0]) && $usermeta['first_name'][0] != '' ) ? sanitize_text_field( $usermeta['first_name'][0] ) : '';
+                $user_last_name  = (isset($usermeta['last_name'][0]) && $usermeta['last_name'][0] != '' ) ? sanitize_text_field( $usermeta['last_name'][0] ) : '';
+                $user_nickname   = (isset($usermeta['nickname'][0]) &&  $usermeta['nickname'][0] != '' ) ? sanitize_text_field( $usermeta['nickname'][0] ) : '';
+            }
+        }
+        $current_user_data = get_userdata( $user_id );
+        if ( ! is_null( $current_user_data ) && $current_user_data ) {
+            $user_display_name    = ( isset( $current_user_data->data->display_name ) && $current_user_data->data->display_name != '' ) ? sanitize_text_field( $current_user_data->data->display_name ) : "";
+            $user_wordpress_email = ( isset( $current_user_data->data->user_email ) && $current_user_data->data->user_email != '' ) ? sanitize_text_field( $current_user_data->data->user_email ) : "";
+
+            $user_wordpress_roles = ( isset( $current_user_data->roles ) && ! empty( $current_user_data->roles ) ) ? $current_user_data->roles : "";
+
+            if ( !empty( $user_wordpress_roles ) && $user_wordpress_roles != "" ) {
+                if ( is_array( $user_wordpress_roles ) ) {
+                    $user_wordpress_roles = implode(",", $user_wordpress_roles);
+                }
+            }
+        }
+
+        $message_data = array(
+            'user_first_name'       => $user_first_name,
+            'user_last_name'        => $user_last_name,
+            'user_nickname'         => $user_nickname,
+            'user_wordpress_roles'  => $user_wordpress_roles,
+        );
+		
+        return $message_data;
+    }
+
+    public static function hex2rgba($color, $opacity = false){
+
+        $default = 'rgb(0,0,0)';
+
+        //Return default if no color provided
+        if (empty($color))
+            return $default;
+
+        //Sanitize $color if "#" is provided
+        if ($color[0] == '#') {
+            $color = substr($color, 1);
+        }else{
+            return $color;
+        }
+
+        //Check if color has 6 or 3 characters and get values
+        if (strlen($color) == 6) {
+            $hex = array($color[0] . $color[1], $color[2] . $color[3], $color[4] . $color[5]);
+        } elseif (strlen($color) == 3) {
+            $hex = array($color[0] . $color[0], $color[1] . $color[1], $color[2] . $color[2]);
+        } else {
+            return $default;
+        }
+
+        //Convert hexadec to rgb
+        $rgb = array_map('hexdec', $hex);
+
+        //Check if opacity is set(rgba or rgb)
+        if ($opacity) {
+            if (abs($opacity) > 1)
+                $opacity = 1.0;
+            $output = 'rgba(' . implode(",", $rgb) . ',' . $opacity . ')';
+        } else {
+            $output = 'rgb(' . implode(",", $rgb) . ')';
+        }
+
+        //Return rgb(a) color string
+        return $output;
+    }
+
+    /*
+    ==========================================
+        Sale Banner | Start
+    ==========================================
+    */
+
+    public function ays_pb_sale_baner() {
+        // Check for permissions.
+        if (current_user_can('manage_options')) {
+            $ays_pb_sale_date = get_option('ays_pb_sale_date');
+
+            $val = 60*60*24*5;
+
+            $current_date = current_time( 'mysql' );
+            $date_diff = strtotime($current_date) - intval(strtotime($ays_pb_sale_date));
+            $days_diff = $date_diff / $val;
+
+            if (intval($days_diff) > 0) {
+                update_option('ays_pb_sale_btn', 0);
+            }
+
+            $ays_popup_box_flag = intval(get_option('ays_pb_sale_btn'));
+            if ($ays_popup_box_flag == 0 ) {
+                if (isset($_GET['page']) && strpos($_GET['page'], AYS_PB_NAME) !== false) {
+                    // if($this->get_max_id() > 1){
+                        // $this->ays_pb_back_to_school_banner_2026($ays_popup_box_flag);
+                        // $this->ays_pb_footer_sale_banner_2026($ays_popup_box_flag);
+                        // $this->ays_pb_halloween_sale_banner_2026($ays_popup_box_flag);
+                        // $this->ays_pb_black_friday_sale_banner_2026($ays_popup_box_flag);
+                    // }
+                }
+            }
+        }
+    }
+
+    // Black Friday Sale top banner
+    public static function ays_pb_black_friday_sale_banner_2026($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+            $pb_cta_button_link = esc_url('https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=pb-free&utm_campaign=black-friday-sale-banner-' . AYS_PB_NAME_VERSION);
+            $pb_coupon_code = 'BLACKFRIDAY33';
+            $content[] = '<div id="ays-pb-black-friday-sale-banner-2026" class="ays-pb-black-friday-sale-banner-2026 ays-pb-admin-notice notice notice-success is-dismissible ays_pb_dicount_info" role="region" aria-label="'. esc_attr__('Black Friday offer', 'ays-popup-box') .'">';
+                $content[] = '<div class="ays-pb-black-friday-sale-decor" aria-hidden="true">';
+                    $content[] = '<span class="ays-pb-black-friday-sale-blob ays-pb-black-friday-sale-blob-dark ays-pb-black-friday-sale-blob-l3"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-blob ays-pb-black-friday-sale-blob-gold ays-pb-black-friday-sale-blob-l1"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-blob ays-pb-black-friday-sale-blob-gold ays-pb-black-friday-sale-blob-l2"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-lines ays-pb-black-friday-sale-lines-a"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-dots ays-pb-black-friday-sale-dots-a"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-blob ays-pb-black-friday-sale-blob-dark ays-pb-black-friday-sale-blob-r2"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-blob ays-pb-black-friday-sale-blob-gold ays-pb-black-friday-sale-blob-r1"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-blob ays-pb-black-friday-sale-blob-gold ays-pb-black-friday-sale-blob-r3"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-lines ays-pb-black-friday-sale-lines-b"></span>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-dots ays-pb-black-friday-sale-dots-b"></span>';
+                $content[] = '</div>';
+                $content[] = '<div class="ays-pb-black-friday-sale-content">';
+                    $content[] = '<p class="ays-pb-black-friday-sale-headline"><a href="'. esc_url($pb_cta_button_link) .'" class="ays-pb-black-friday-sale-headline-link" target="_blank" rel="noopener noreferrer">'. esc_html__('Black Friday', 'ays-popup-box') .'</a></p>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-divider" aria-hidden="true"></span>';
+                    $content[] = '<p class="ays-pb-black-friday-sale-discount">'. esc_html__('33% OFF', 'ays-popup-box') .'</p>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-divider" aria-hidden="true"></span>';
+                    $content[] = '<div class="ays-pb-black-friday-sale-code">';
+                        $content[] = '<span class="ays-pb-black-friday-sale-code-label">'. esc_html__('Use code:', 'ays-popup-box') .'</span>';
+                        /* translators: %s: coupon code */
+                        $content[] = '<button type="button" class="ays-pb-black-friday-sale-coupon" data-coupon="'. esc_attr($pb_coupon_code) .'" title="'. esc_attr__('Click to copy', 'ays-popup-box') .'" aria-label="'. esc_attr( sprintf( __('Copy coupon code %s', 'ays-popup-box'), $pb_coupon_code ) ) .'"><span class="ays-pb-black-friday-sale-coupon-code">'. esc_html($pb_coupon_code) .'</span><svg class="ays-pb-black-friday-sale-copy-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>';
+                    $content[] = '</div>';
+                    $content[] = '<span class="ays-pb-black-friday-sale-divider" aria-hidden="true"></span>';
+                    $content[] = '<a href="'. esc_url($pb_cta_button_link) .'" class="ays-pb-black-friday-sale-cta" target="_blank" rel="noopener noreferrer">'. esc_html__('Get the Deal', 'ays-popup-box') .'</a>';
+                $content[] = '</div>';
+                $content[] = '<div class="ays-pb-black-friday-sale-dismiss"><form action="" method="POST"><div id="ays-pb-dismiss-buttons-content">';
+                    if( current_user_can( 'manage_options' ) ){
+                        $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn">'. esc_html__('Dismiss ad', 'ays-popup-box') .'</button>';
+                        $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner', AYS_PB_NAME . '-sale-banner', true, false );
+                    }
+                $content[] = '</div></form></div>';
+            $content[] = '</div>';
+            $content[] = '<style id="ays-pb-black-friday-sale-banner-2026-inline-css">';
+            $content[] = '#ays-pb-black-friday-sale-banner-2026{box-sizing:border-box;position:relative;isolation:isolate;width:100%;max-width:none;height:114px;margin:20px 20px 16px 0;padding:0 30px 0 110px;overflow:hidden;border:0;border-radius:10px;background:radial-gradient(260px 120px at 50% 50%,rgba(255,255,255,0.04),transparent 70%),linear-gradient(90deg,#121212 0%,#1c1c1c 50%,#141414 100%);box-shadow:inset 0 1px rgba(255,255,255,0.06);color:#fff;font-family:Montserrat,"Segoe UI",Arial,sans-serif}.ays-pb-black-friday-sale-decor{position:absolute;inset:0;z-index:0;pointer-events:none}.ays-pb-black-friday-sale-blob{position:absolute;display:block;border-radius:50%}.ays-pb-black-friday-sale-blob-gold{background:radial-gradient(circle at 35% 30%,#ffd84d 0%,#ffc21a 45%,#f0a000 100%)}.ays-pb-black-friday-sale-blob-dark{background:#2a2a2a}.ays-pb-black-friday-sale-blob-l1{top:-24px;left:-82px;width:152px;height:162px}.ays-pb-black-friday-sale-blob-l2{bottom:-30px;left:40px;width:56px;height:56px}.ays-pb-black-friday-sale-blob-l3{top:-72px;left:58px;width:126px;height:126px}.ays-pb-black-friday-sale-blob-r1{top:-64px;right:-54px;width:128px;height:128px}.ays-pb-black-friday-sale-blob-r2{right:-24px;bottom:-66px;width:116px;height:116px}.ays-pb-black-friday-sale-blob-r3{top:9px;right:330px;width:17px;height:17px;box-shadow:0 0 10px rgba(255,194,26,0.45)}.ays-pb-black-friday-sale-lines{position:absolute;display:block;background:repeating-linear-gradient(135deg,rgba(255,255,255,0.14) 0 1px,transparent 1px 7px)}.ays-pb-black-friday-sale-lines-a{top:0;left:300px;width:142px;height:52px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)}.ays-pb-black-friday-sale-lines-b{right:466px;bottom:0;width:132px;height:40px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)}.ays-pb-black-friday-sale-dots{position:absolute;display:block;background-image:radial-gradient(circle,rgba(255,255,255,0.2) 1px,transparent 1.5px);background-size:9px 9px}.ays-pb-black-friday-sale-dots-a{top:2px;left:512px;width:116px;height:20px}.ays-pb-black-friday-sale-dots-b{right:346px;bottom:2px;width:120px;height:20px}.ays-pb-black-friday-sale-content{position:relative;z-index:2;display:flex;width:100%;height:114px;align-items:center;justify-content:space-between;gap:16px}#ays-pb-black-friday-sale-banner-2026 .ays-pb-black-friday-sale-headline{margin:0!important;padding:0!important;color:#fff!important;font-family:Montserrat,"Segoe UI",Arial,sans-serif;font-size:28px!important;font-weight:800;line-height:1.1!important;letter-spacing:3px;text-transform:uppercase;white-space:nowrap}.ays-pb-black-friday-sale-headline-link{color:inherit!important;font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;text-decoration:none!important;box-shadow:none!important}.ays-pb-black-friday-sale-headline-link:hover,.ays-pb-black-friday-sale-headline-link:focus{color:#ffc21a!important}.ays-pb-black-friday-sale-divider{display:block;width:2px;height:54px;flex:0 0 auto;border-radius:2px;background:linear-gradient(180deg,#ffd84d,#f0a000)}#ays-pb-black-friday-sale-banner-2026 .ays-pb-black-friday-sale-discount{margin:0!important;padding:0!important;background:linear-gradient(180deg,#ffe066 0%,#ffc21a 45%,#e89400 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-family:"Bebas Neue",Oswald,Impact,"Arial Narrow",sans-serif;font-size:66px!important;font-weight:400;line-height:1!important;letter-spacing:1px;white-space:nowrap;filter:drop-shadow(0 0 12px rgba(255,178,0,0.45))}.ays-pb-black-friday-sale-code{display:flex;flex:0 0 auto;align-items:center;gap:10px}.ays-pb-black-friday-sale-code-label{color:#d8d8d8;font-size:14px;font-weight:600;white-space:nowrap}.ays-pb-black-friday-sale-coupon{box-sizing:border-box;display:inline-flex;height:42px;align-items:center;gap:9px;padding:0 14px 0 18px;border:2px dashed #f5b400;border-radius:3px;background:transparent;color:#ffc21a;font-family:Montserrat,"Segoe UI",Arial,sans-serif;font-size:15px;font-weight:800;letter-spacing:1.6px;cursor:pointer;transition:background-color 150ms,border-color 150ms}.ays-pb-black-friday-sale-coupon:hover,.ays-pb-black-friday-sale-coupon:focus{border-color:#ffd84d;background:rgba(255,194,26,0.08);color:#ffd84d}.ays-pb-black-friday-sale-coupon:active{transform:translateY(1px)}.ays-pb-black-friday-sale-copy-icon{width:16px;height:16px;flex:0 0 auto;opacity:0.85;transition:opacity 150ms}.ays-pb-black-friday-sale-coupon:hover .ays-pb-black-friday-sale-copy-icon,.ays-pb-black-friday-sale-coupon:focus .ays-pb-black-friday-sale-copy-icon{opacity:1}.ays-pb-black-friday-sale-cta{display:inline-flex;height:44px;flex:0 0 auto;align-items:center;justify-content:center;padding:0 28px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffd84d 0%,#ffc21a 50%,#f5a800 100%);box-shadow:inset 0 1px rgba(255,255,255,0.5),0 0 18px rgba(255,186,0,0.35);color:#161616!important;font-family:Montserrat,"Segoe UI",Arial,sans-serif;font-size:16px;font-weight:800;text-decoration:none!important;white-space:nowrap;transition:transform 120ms,filter 150ms,box-shadow 150ms}.ays-pb-black-friday-sale-cta:hover,.ays-pb-black-friday-sale-cta:focus{border-radius:999px!important;color:#161616!important;filter:brightness(1.06);box-shadow:inset 0 1px rgba(255,255,255,0.5),0 0 24px rgba(255,186,0,0.5)}.ays-pb-black-friday-sale-cta:active{border-radius:999px!important;transform:translateY(2px)}.ays-pb-black-friday-sale-coupon:focus-visible,.ays-pb-black-friday-sale-cta:focus-visible,.ays-pb-black-friday-sale-headline-link:focus-visible{outline:3px solid #fff;outline-offset:3px}#ays-pb-black-friday-sale-banner-2026 .notice-dismiss{top:1px;right:1px;z-index:3;color:#fff}#ays-pb-black-friday-sale-banner-2026 .notice-dismiss:before{color:#1a1a1a!important;font-size:18px}.ays-pb-black-friday-sale-dismiss{position:absolute;right:34px;bottom:0;z-index:3}.ays-pb-black-friday-sale-dismiss form{margin:0}.ays-pb-black-friday-sale-dismiss #ays-pb-dismiss-buttons-content .ays-button{height:22px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:rgba(255,255,255,0.6)!important;font-size:10px!important;line-height:22px!important;text-decoration:underline;box-shadow:none!important}.ays-pb-black-friday-sale-copy-notification{position:fixed;top:50%;left:50%;z-index:10000;padding:12px 24px;border-radius:8px;background:rgba(0,0,0,0.82);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;opacity:0;transform:translate(-50%,-50%);transition:opacity 250ms}.ays-pb-black-friday-sale-copy-notification.ays-pb-black-friday-sale-show{opacity:1}@media screen and (max-width:1500px){#ays-pb-black-friday-sale-banner-2026 .ays-pb-black-friday-sale-headline{font-size:24px!important;letter-spacing:2px}#ays-pb-black-friday-sale-banner-2026 .ays-pb-black-friday-sale-discount{font-size:58px!important}.ays-pb-black-friday-sale-blob-r3,.ays-pb-black-friday-sale-lines-b,.ays-pb-black-friday-sale-dots-b{display:none}}@media screen and (max-width:1280px){#ays-pb-black-friday-sale-banner-2026{padding-left:96px}#ays-pb-black-friday-sale-banner-2026 .ays-pb-black-friday-sale-headline{font-size:20px!important;letter-spacing:1.5px}#ays-pb-black-friday-sale-banner-2026 .ays-pb-black-friday-sale-discount{font-size:50px!important}.ays-pb-black-friday-sale-code-label{display:none}.ays-pb-black-friday-sale-coupon{gap:7px;padding:0 10px 0 12px;font-size:14px}.ays-pb-black-friday-sale-copy-icon{width:14px;height:14px}.ays-pb-black-friday-sale-cta{padding:0 18px;font-size:15px}.ays-pb-black-friday-sale-lines-a,.ays-pb-black-friday-sale-dots-a{display:none}}@media screen and (max-width:1024px){#ays-pb-black-friday-sale-banner-2026{display:none!important}}';
+            $content[] = '</style>';
+            $content[] = '<script>
+                (function() {
+                    "use strict";
+                    function initBlackFridaySaleBanner() {
+                        var banner = document.getElementById("ays-pb-black-friday-sale-banner-2026");
+                        if (!banner) {
+                            return;
+                        }
+                        var couponButton = banner.querySelector(".ays-pb-black-friday-sale-coupon");
+                        if (!couponButton) {
+                            return;
+                        }
+                        couponButton.addEventListener("click", function() {
+                            var couponCode = couponButton.getAttribute("data-coupon");
+                            var textarea = document.createElement("textarea");
+                            textarea.value = couponCode;
+                            textarea.style.position = "fixed";
+                            textarea.style.opacity = "0";
+                            document.body.appendChild(textarea);
+                            textarea.focus();
+                            textarea.select();
+                            try {
+                                document.execCommand("copy");
+                                showCopyNotification();
+                            } catch (error) {
+                                // Keep the banner usable when clipboard access is unavailable.
+                            }
+                            document.body.removeChild(textarea);
+                        });
+                    }
+                    function showCopyNotification() {
+                        var notification = document.createElement("div");
+                        notification.className = "ays-pb-black-friday-sale-copy-notification";
+                        notification.setAttribute("role", "status");
+                        notification.setAttribute("aria-live", "polite");
+                        notification.textContent = "'. esc_js(__('Coupon code copied', 'ays-popup-box')) .'";
+                        document.body.appendChild(notification);
+                        setTimeout(function() {
+                            notification.classList.add("ays-pb-black-friday-sale-show");
+                        }, 10);
+                        setTimeout(function() {
+                            notification.classList.remove("ays-pb-black-friday-sale-show");
+                            setTimeout(function() {
+                                if (notification.parentNode) {
+                                    notification.parentNode.removeChild(notification);
+                                }
+                            }, 250);
+                        }, 2000);
+                    }
+                    if (document.readyState === "loading") {
+                        document.addEventListener("DOMContentLoaded", initBlackFridaySaleBanner);
+                    } else {
+                        initBlackFridaySaleBanner();
+                    }
+                })();
+            </script>';
+            echo implode('', $content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static banner markup; dynamic values are escaped above.
+        }
+    }
+
+    // Halloween Sale top banner
+    public static function ays_pb_halloween_sale_banner_2026($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+            $pb_cta_button_link = esc_url('https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=popup-free&utm_campaign=halloween-sale-banner-' . AYS_PB_NAME_VERSION);
+            $content[] = '<div id="ays-pb-halloween-sale-banner-2026" class="ays-pb-halloween-sale-banner-2026 ays-pb-admin-notice notice notice-success is-dismissible ays_pb_dicount_info" aria-label="'. esc_attr__('Halloween Sale', 'ays-popup-box') .'">';
+                for ($spark_index = 1; $spark_index <= 12; $spark_index++) {
+                    $content[] = '<span class="ays-pb-halloween-sale-spark ays-pb-halloween-sale-spark-'. intval($spark_index) .'" aria-hidden="true"></span>';
+                }
+                $content[] = '<div class="ays-pb-halloween-sale-content">';
+                    $content[] = '<img class="ays-pb-halloween-sale-art" src="'. esc_url(AYS_PB_ADMIN_URL . '/images/halloween-banner-background-image.webp') .'" alt="" width="555" height="196">';
+                    $content[] = '<div class="ays-pb-halloween-sale-text">';
+                        $content[] = '<p class="ays-pb-halloween-sale-headline"><a href="'. esc_url($pb_cta_button_link) .'" class="ays-pb-halloween-sale-headline-link" target="_blank" rel="noopener noreferrer">'. esc_html__('Halloween Sale', 'ays-popup-box') .'</a> <span class="ays-pb-halloween-sale-dash" aria-hidden="true">—</span> <strong>'. esc_html__('30% OFF', 'ays-popup-box') .'</strong></p>';
+                        $content[] = '<p class="ays-pb-halloween-sale-subtitle">'. esc_html__('Unlock more with Pro.', 'ays-popup-box') .'</p>';
+                    $content[] = '</div>';
+                    $content[] = '<div class="ays-pb-halloween-sale-actions">';
+                        $content[] = '<div class="ays-pb-halloween-sale-coupon-group">';
+                            $content[] = '<button type="button" class="ays-pb-halloween-sale-coupon" data-coupon="HALLOWEEN30" aria-label="'. esc_attr__('Copy coupon code HALLOWEEN30', 'ays-popup-box') .'"><span class="ays-pb-halloween-sale-coupon-code">HALLOWEEN30</span><svg class="ays-pb-halloween-sale-copy-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>';
+                            $content[] = '<span class="ays-pb-halloween-sale-coupon-label">'. esc_html__('Use code', 'ays-popup-box') .'</span>';
+                        $content[] = '</div>';
+                        $content[] = '<a href="'. esc_url($pb_cta_button_link) .'" class="ays-pb-halloween-sale-cta" target="_blank" rel="noopener noreferrer">'. esc_html__('Upgrade Now', 'ays-popup-box') .'</a>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+                $content[] = '<div class="ays-pb-halloween-sale-dismiss"><form action="" method="POST"><div id="ays-pb-dismiss-buttons-content">';
+                    if( current_user_can( 'manage_options' ) ){
+                        $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn">'. esc_html__('Dismiss ad', 'ays-popup-box') .'</button>';
+                        $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner', AYS_PB_NAME . '-sale-banner', true, false );
+                    }
+                $content[] = '</div></form></div>';
+            $content[] = '</div>';
+            $content[] = '<style id="ays-pb-halloween-sale-banner-2026-inline-css">';
+            $content[] = '#ays-pb-halloween-sale-banner-2026{box-sizing:border-box;position:relative;isolation:isolate;width:calc(100% - 20px);max-width:none;height:114px;margin:20px 20px 16px 0;padding:0 38px 0 20px;overflow:hidden;border:1px solid rgba(211,99,197,0.55);border-left-width:1px;border-radius:12px;background:radial-gradient(120px 90px at 140px 50%,rgba(196,57,177,0.45),transparent 70%),radial-gradient(420px 160px at 55% 120%,rgba(173,32,151,0.55),transparent 70%),radial-gradient(300px 140px at 100% -20%,rgba(150,43,181,0.6),transparent 70%),linear-gradient(100deg,#682779 0%,#2b073f 38%,#39084f 70%,#682779 100%);box-shadow:inset 0 1px rgba(255,255,255,0.12),inset 0 -10px 24px rgba(28,2,44,0.5);color:#fff5d9;font-family:Georgia,"Times New Roman",serif}.ays-pb-halloween-sale-content{position:relative;z-index:2;display:flex;width:100%;height:112px;align-items:center;gap:28px}.ays-pb-halloween-sale-art{position:relative;z-index:1;width:280px;height:auto;flex:0 0 auto;filter:drop-shadow(0 4px 8px rgba(25,2,38,0.6))}.ays-pb-halloween-sale-text{position:relative;z-index:1;display:flex;min-width:0;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}.ays-pb-halloween-sale-text p{margin:0}.ays-pb-halloween-sale-headline{color:#fff5d9!important;font-family:cursive,Georgia,"Times New Roman",serif;font-size:34px!important;font-weight:700;line-height:36px;letter-spacing:1px;text-shadow:0 2px rgba(25,2,38,0.65);white-space:nowrap}.ays-pb-halloween-sale-dash{color:#d9a6d7}.ays-pb-halloween-sale-headline strong{color:#f8bb35!important;font-size:42px!important;text-shadow:0 2px #85431a,0 0 18px rgba(248,187,53,0.35)}.ays-pb-halloween-sale-subtitle{margin:0!important;color:#efdced!important;font-size:17px!important;line-height:20px;white-space:nowrap}.ays-pb-halloween-sale-actions{position:relative;z-index:1;display:flex;flex:0 0 auto;align-items:center;gap:16px}.ays-pb-halloween-sale-coupon-label{margin-right:-6px;color:#ead4e9;font-size:12px;line-height:14px;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}.ays-pb-halloween-sale-coupon{box-sizing:border-box;display:inline-flex;height:44px;align-items:center;gap:10px;padding:0 16px 0 18px;border:1px solid rgba(248,187,53,0.6);border-radius:12px;background:linear-gradient(#5a1c70,#300a46);color:#f8bb35;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,0.18),inset 0 -2px rgba(25,2,38,0.6),0 3px #260635,0 8px 16px rgba(18,1,29,0.45);transition:transform 120ms,box-shadow 120ms,border-color 150ms}.ays-pb-halloween-sale-coupon:hover,.ays-pb-halloween-sale-coupon:focus{border-color:rgba(248,187,53,0.9);background:linear-gradient(#64217b,#380c50);color:#f8bb35}.ays-pb-halloween-sale-coupon:active{transform:translateY(2px);box-shadow:inset 0 1px rgba(255,255,255,0.12),0 1px #260635,0 4px 8px rgba(18,1,29,0.4)}.ays-pb-halloween-sale-coupon-code{color:#f8bb35;font-family:monospace;font-size:16px;font-weight:700;letter-spacing:1.2px;text-shadow:0 1px #250632}.ays-pb-halloween-sale-copy-icon{width:16px;height:16px;flex:0 0 auto;opacity:0.85}.ays-pb-halloween-sale-cta{display:inline-flex;height:46px;align-items:center;justify-content:center;padding:0 26px;border:1px solid #c16a1f;border-radius:12px;background:linear-gradient(180deg,#ffe080 0%,#f8bb35 40%,#ef8b20 100%);box-shadow:inset 0 1px rgba(255,255,255,0.55),inset 0 -2px rgba(167,73,15,0.7),0 4px #a95312,0 10px 20px rgba(18,1,29,0.55);color:#3b170e!important;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:700;text-decoration:none!important;white-space:nowrap;transition:transform 120ms,box-shadow 120ms,filter 150ms}.ays-pb-halloween-sale-cta:hover,.ays-pb-halloween-sale-cta:focus{color:#3b170e!important;filter:brightness(1.05)}.ays-pb-halloween-sale-cta:active{transform:translateY(3px);box-shadow:inset 0 1px rgba(255,255,255,0.4),inset 0 -1px rgba(167,73,15,0.7),0 1px #a95312,0 4px 10px rgba(18,1,29,0.5)}.ays-pb-halloween-sale-coupon:focus-visible,.ays-pb-halloween-sale-cta:focus-visible{outline:3px solid #fff5d9;outline-offset:3px}#ays-pb-halloween-sale-banner-2026 .notice-dismiss{top:1px;right:1px;color:#fff5d9}#ays-pb-halloween-sale-banner-2026 .notice-dismiss:before{font-size:18px}.ays-pb-halloween-sale-dismiss{position:absolute;right:39px;bottom:0;z-index:3}.ays-pb-halloween-sale-dismiss form{margin:0}.ays-pb-halloween-sale-dismiss #ays-pb-dismiss-buttons-content .ays-button{height:22px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:rgba(255,255,255,0.65)!important;font-size:10px!important;line-height:22px!important;text-decoration:underline;box-shadow:none!important}.ays-pb-halloween-sale-spark{position:absolute;z-index:0;width:8px;height:8px;background:#fff5d9;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0.55;pointer-events:none}.ays-pb-halloween-sale-spark-1{top:10px;left:8px;width:12px;height:12px;opacity:0.85}.ays-pb-halloween-sale-spark-2{bottom:14px;left:12px;width:7px;height:7px}.ays-pb-halloween-sale-spark-3{top:7px;left:19%;width:6px;height:6px;opacity:0.45}.ays-pb-halloween-sale-spark-4{bottom:7px;left:27%;width:9px;height:9px;opacity:0.65}.ays-pb-halloween-sale-spark-5{top:9px;left:36%;width:7px;height:7px}.ays-pb-halloween-sale-spark-6{bottom:10px;left:44%;width:5px;height:5px;opacity:0.4}.ays-pb-halloween-sale-spark-7{top:10px;left:52%;width:6px;height:6px;opacity:0.35}.ays-pb-halloween-sale-spark-8{bottom:8px;left:60%;width:5px;height:5px;opacity:0.3}.ays-pb-halloween-sale-spark-9{top:9px;left:68%;width:7px;height:7px;opacity:0.4}.ays-pb-halloween-sale-spark-10{top:9px;right:8px;width:9px;height:9px;opacity:0.8}.ays-pb-halloween-sale-spark-11{right:14px;bottom:9px;width:6px;height:6px}.ays-pb-halloween-sale-spark-12{bottom:12px;left:76%;width:4px;height:4px;opacity:0.35}.ays-pb-halloween-sale-copy-notification{position:fixed;top:50%;left:50%;z-index:10000;padding:12px 24px;border-radius:8px;background:rgba(0,0,0,0.82);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;opacity:0;transform:translate(-50%,-50%);transition:opacity 250ms}.ays-pb-halloween-sale-copy-notification.ays-pb-halloween-sale-show{opacity:1}@media screen and (max-width:1400px){.ays-pb-halloween-sale-content{gap:18px}.ays-pb-halloween-sale-art{width:240px}.ays-pb-halloween-sale-headline{font-size:29px!important;line-height:32px}.ays-pb-halloween-sale-headline strong{font-size:36px!important}.ays-pb-halloween-sale-actions{gap:10px}.ays-pb-halloween-sale-cta{padding:0 18px}}@media screen and (max-width:1200px){#ays-pb-halloween-sale-banner-2026{padding-left:14px}.ays-pb-halloween-sale-content{gap:12px}.ays-pb-halloween-sale-art{width:205px}.ays-pb-halloween-sale-headline{font-size:25px!important;line-height:28px}.ays-pb-halloween-sale-headline strong{font-size:31px!important}.ays-pb-halloween-sale-subtitle,.ays-pb-halloween-sale-coupon-label{display:none}.ays-pb-halloween-sale-actions{gap:8px}.ays-pb-halloween-sale-coupon{padding:0 12px}.ays-pb-halloween-sale-coupon-code{font-size:14px}.ays-pb-halloween-sale-cta{padding:0 14px;font-size:14px}}@media screen and (max-width:960px){.ays-pb-halloween-sale-art{width:170px}.ays-pb-halloween-sale-headline{font-size:21px!important;line-height:24px}.ays-pb-halloween-sale-headline strong{font-size:26px!important}.ays-pb-halloween-sale-coupon{height:40px;padding:0 9px;gap:6px}.ays-pb-halloween-sale-cta{height:42px;padding:0 11px;font-size:13px}}@media screen and (max-width:768px){#ays-pb-halloween-sale-banner-2026{display:none!important}}';
+            $content[] = '#ays-pb-halloween-sale-banner-2026{width:100%}.ays-pb-halloween-sale-headline-link{color:inherit!important;font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;text-shadow:inherit;text-decoration:none!important}.ays-pb-halloween-sale-headline-link:hover{text-decoration:underline!important}.ays-pb-halloween-sale-coupon-group{position:relative;display:flex;flex:0 0 auto;align-items:center}.ays-pb-halloween-sale-coupon-group .ays-pb-halloween-sale-coupon-label{position:absolute;top:47px;left:50%;display:block;margin:0;font-size:9px;line-height:10px;letter-spacing:1px;white-space:nowrap;transform:translateX(-50%)}.ays-pb-halloween-sale-cta,.ays-pb-halloween-sale-cta:active{box-shadow:inset 0 1px rgba(255,255,255,0.55),inset 0 -2px rgba(167,73,15,0.7)}.ays-pb-halloween-sale-cta:hover,.ays-pb-halloween-sale-cta:focus,.ays-pb-halloween-sale-cta:active{border-radius:12px!important}#ays-pb-halloween-sale-banner-2026 .notice-dismiss:before{color:#fff5d9!important}@media screen and (max-width:900px){.ays-pb-halloween-sale-art{display:none}}';
+            $content[] = '</style>';
+            $content[] = '<script>
+                (function() {
+                    "use strict";
+                    function initHalloweenSaleBanner() {
+                        var banner = document.getElementById("ays-pb-halloween-sale-banner-2026");
+                        if (!banner) {
+                            return;
+                        }
+                        var couponButton = banner.querySelector(".ays-pb-halloween-sale-coupon");
+                        if (!couponButton) {
+                            return;
+                        }
+                        couponButton.addEventListener("click", function() {
+                            var couponCode = couponButton.getAttribute("data-coupon");
+                            var textarea = document.createElement("textarea");
+                            textarea.value = couponCode;
+                            textarea.style.position = "fixed";
+                            textarea.style.opacity = "0";
+                            document.body.appendChild(textarea);
+                            textarea.focus();
+                            textarea.select();
+                            try {
+                                document.execCommand("copy");
+                                showCopyNotification();
+                            } catch (error) {
+                                // Keep the banner usable when clipboard access is unavailable.
+                            }
+                            document.body.removeChild(textarea);
+                        });
+                    }
+                    function showCopyNotification() {
+                        var notification = document.createElement("div");
+                        notification.className = "ays-pb-halloween-sale-copy-notification";
+                        notification.setAttribute("role", "status");
+                        notification.setAttribute("aria-live", "polite");
+                        notification.textContent = "'. esc_js(__('Coupon code copied', 'ays-popup-box')) .'";
+                        document.body.appendChild(notification);
+                        setTimeout(function() {
+                            notification.classList.add("ays-pb-halloween-sale-show");
+                        }, 10);
+                        setTimeout(function() {
+                            notification.classList.remove("ays-pb-halloween-sale-show");
+                            setTimeout(function() {
+                                if (notification.parentNode) {
+                                    notification.parentNode.removeChild(notification);
+                                }
+                            }, 250);
+                        }, 2000);
+                    }
+                    if (document.readyState === "loading") {
+                        document.addEventListener("DOMContentLoaded", initHalloweenSaleBanner);
+                    } else {
+                        initHalloweenSaleBanner();
+                    }
+                })();
+            </script>';
+            echo implode('', $content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static banner markup; dynamic values are escaped above.
+        }
+    }
+
+    public static function ays_pb_winter_bundle_message($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+
+            $content[] = '<div id="ays-pb-dicount-month-main" class="ays-pb notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month" class="ays_pb_dicount_month">';
+                    $content[] = '<a href="https://ays-pro.com/winter-bundle" target="_blank" class="ays-pb-sale-banner-link"><img src="' . AYS_PB_ADMIN_URL . '/images/winter_bundle_logo.png"></a>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box">';
+
+                        $content[] = '<strong>';
+                            $content[] = esc_html__( "Limited Time <span class='ays-pb-dicount-wrap-color'>50%</span> SALE on <br><span><a href='https://ays-pro.com/winter-bundle' target='_blank' class='ays-pb-dicount-wrap-color ays-pb-dicount-wrap-text-decoration' style='display:block;'>Winter Bundle</a></span> (Copy + Popup + Survey)!", "ays-popup-box" );
+                        $content[] = '</strong>';
+
+                        $content[] = '<br>';
+
+                        $content[] = '<strong>';
+                                $content[] = esc_html__( "Hurry up! Ending on. <a href='https://ays-pro.com/winter-bundle' target='_blank'>Check it out!</a>", "ays-popup-box" );
+                        $content[] = '</strong>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            $content[] = '<div class="ays-pb-countdown-container">';
+
+                                $content[] = '<div id="ays-pb-countdown">';
+                                    $content[] = '<ul>';
+                                        $content[] = '<li><span id="ays-pb-countdown-days"></span>days</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-hours"></span>Hours</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-minutes"></span>Minutes</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-seconds"></span>Seconds</li>';
+                                    $content[] = '</ul>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                    $content[] = '<span>🚀</span>';
+                                    $content[] = '<span>⌛</span>';
+                                    $content[] = '<span>🔥</span>';
+                                    $content[] = '<span>💣</span>';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn_winter" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
+                                $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn_winter_for_two_months" style="height: 32px; padding-left: 0">Dismiss ad for 2 months</button>';
+                            $content[] = '</form>';
+
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<a href="https://ays-pro.com/winter-bundle" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . esc_html__( 'Buy Now !', "ays-popup-box" ) . '</a>';
+                $content[] = '</div>';
+            $content[] = '</div>';
+
+            $content = implode( '', $content );
+            echo $content;
+        }
+    }
+
+    public static function ays_pb_spring_bundle_message($ishmar){
+        $max_id = self::get_max_id();
+        if($ishmar == 0 && $max_id > 1){
+            $content = array();
+
+            $content[] = '<div id="ays-pb-dicount-month-main" class="notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month" class="ays_pb_dicount_month">';
+                    $content[] = '<a href="https://ays-pro.com/spring-bundle" target="_blank" class="ays-pb-sale-banner-link"><img src="' . AYS_PB_ADMIN_URL . '/images/spring_bundle_logo_box.png"></a>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box">';
+                        $content[] = '<p style="margin: 0;">';
+                            $content[] = '<strong>';
+                                $content[] = esc_html__( "Spring is here! 
+                                                    <span class='ays-pb-dicount-wrap-color'>50%</span> 
+                                                        SALE on 
+                                                    <span>
+                                                        <a href='https://ays-pro.com/spring-bundle' target='_blank' class='ays-pb-dicount-wrap-color ays-pb-dicount-wrap-text-decoration'>
+                                                            Spring Bundle
+                                                        </a>
+                                                    </span>
+                                                    <span style='display: block;'>
+                                                        pb + Popup + Copy
+                                                    </span>", "ays-popup-box" );
+                            $content[] = '</strong>';
+                            $content[] = '<br>';
+                            // $content[] = '<strong>';
+                            //         $content[] = esc_html__( "Hurry up! Ending on. <a href='https://ays-pro.com/spring-bundle' target='_blank'>Check it out!</a>", "ays-popup-box" );
+                            // $content[] = '</strong>';
+                        $content[] = '</p>';
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            // $content[] = '<div class="ays-pb-countdown-container">';
+
+                            //     $content[] = '<div id="ays-pb-countdown">';
+                            //         $content[] = '<ul>';
+                            //             $content[] = '<li><span id="ays-pb-countdown-days"></span>days</li>';
+                            //             $content[] = '<li><span id="ays-pb-countdown-hours"></span>Hours</li>';
+                            //             $content[] = '<li><span id="ays-pb-countdown-minutes"></span>Minutes</li>';
+                            //             $content[] = '<li><span id="ays-pb-countdown-seconds"></span>Seconds</li>';
+                            //         $content[] = '</ul>';
+                            //     $content[] = '</div>';
+
+                            //     $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                            //         $content[] = '<span>🚀</span>';
+                            //         $content[] = '<span>⌛</span>';
+                            //         $content[] = '<span>🔥</span>';
+                            //         $content[] = '<span>💣</span>';
+                            //     $content[] = '</div>';
+
+                            // $content[] = '</div>';
+
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn_spring" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
+                                $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn_spring_for_two_months" style="height: 32px; padding-left: 0">Dismiss ad for 2 months</button>';
+                            $content[] = '</form>';
+
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<a href="https://ays-pro.com/spring-bundle" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . esc_html__( 'Buy Now !', "ays-popup-box" ) . '</a>';
+                $content[] = '</div>';
+            $content[] = '</div>';
+
+            $content = implode( '', $content );
+            echo $content;
+        }
+    }
+
+    public static function ays_pb_helloween_message($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+
+            $content[] = '<div id="ays-pb-dicount-month-main-helloween" class="notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month-helloween" class="ays_pb_dicount_month_helloween">';
+                    $content[] = '<div class="ays-pb-dicount-wrap-box-helloween-limited">';
+
+                        $content[] = '<p>';
+                            $content[] = esc_html__( "Limited Time 
+                            <span class='ays-pb-dicount-wrap-color-helloween' style='color:#b2ff00;'>20%</span> 
+                            <span>
+                                SALE on
+                            </span> 
+                            <br>
+                            <span style='' class='ays-pb-helloween-bundle'>
+                                <a href='https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=helloween-sale-banner' target='_blank' class='ays-pb-dicount-wrap-color-helloween ays-pb-dicount-wrap-text-decoration-helloween' style='display:block; color:#b2ff00;margin-right:6px;'>
+                                    Popup Box
+                                </a>
+                            </span>", "ays-popup-box" );
+                        $content[] = '</p>';
+                        $content[] = '<p>';
+                                $content[] = esc_html__( "Hurry up! 
+                                                <a href='https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=helloween-sale-banner' target='_blank' style='color:#ffc700;'>
+                                                    Check it out!
+                                                </a>", "ays-popup-box" );
+                        $content[] = '</p>';
+                            
+                    $content[] = '</div>';
+
+                    
+                    $content[] = '<div class="ays-pb-helloween-bundle-buy-now-timer">';
+                        $content[] = '<div class="ays-pb-dicount-wrap-box-helloween-timer">';
+                            $content[] = '<div id="ays-pb-countdown-main-container" class="ays-pb-countdown-main-container-helloween">';
+                                $content[] = '<div class="ays-pb-countdown-container-helloween">';
+                                    $content[] = '<div id="ays-pb-countdown">';
+                                        $content[] = '<ul>';
+                                            $content[] = '<li><p><span id="ays-pb-countdown-days"></span><span>days</span></p></li>';
+                                            $content[] = '<li><p><span id="ays-pb-countdown-hours"></span><span>Hours</span></p></li>';
+                                            $content[] = '<li><p><span id="ays-pb-countdown-minutes"></span><span>Mins</span></p></li>';
+                                            $content[] = '<li><p><span id="ays-pb-countdown-seconds"></span><span>Secs</span></p></li>';
+                                        $content[] = '</ul>';
+                                    $content[] = '</div>';
+
+                                    $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                        $content[] = '<span>🚀</span>';
+                                        $content[] = '<span>⌛</span>';
+                                        $content[] = '<span>🔥</span>';
+                                        $content[] = '<span>💣</span>';
+                                    $content[] = '</div>';
+
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+                                
+                        $content[] = '</div>';
+                        $content[] = '<div class="ays-pb-dicount-wrap-box ays-buy-now-button-box-helloween">';
+                            $content[] = '<a href="https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=helloween-sale-banner" class="button button-primary ays-buy-now-button-helloween" id="ays-button-top-buy-now-helloween" target="_blank" style="" >' . esc_html__( 'Buy Now !', "ays-popup-box" ) . '</a>';
+                        $content[] = '</div>';
+                    $content[] = '</div>';
+
+                $content[] = '</div>';
+
+                $content[] = '<div style="position: absolute;right: 0;bottom: 1px;"  class="ays-pb-dismiss-buttons-container-for-form-helloween">';
+                    $content[] = '<form action="" method="POST">';
+                        $content[] = '<div id="ays-pb-dismiss-buttons-content-helloween">';
+                            if( current_user_can( 'manage_options' ) ){
+                                $content[] = '<button class="btn btn-link ays-button-helloween" name="ays_pb_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
+                                $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner' ,  AYS_PB_NAME . '-sale-banner' );
+                            }
+                        $content[] = '</div>';
+                    $content[] = '</form>';
+                $content[] = '</div>';
+                // $content[] = '<button type="button" class="notice-dismiss">';
+                // $content[] = '</button>';
+            $content[] = '</div>';
+
+            $content = implode( '', $content );
+
+            echo $content;
+        }
+    }    
+
+    /*
+    ==========================================
+        Sale Banner | End
+    ==========================================
+    */
+
+    // Engagement Bundle
+    public function ays_pb_engagement_sale_message($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+
+            $content[] = '<div id="ays-pb-engagement-dicount-month-main" class="notice notice-success is-dismissible ays_pb-engagement_dicount_info">';
+                $content[] = '<div id="ays-pb-engagement-dicount-month" class="ays_pb-engagement_dicount_month">';
+                    $content[] = '<a href="https://popup-plugin.com" target="_blank" class="ays-pb-engagement-sale-banner-link"><img src="' . AYS_PB_ADMIN_URL . '/images/icons/icon-popup-128x128.png"></a>';
+
+                    $content[] = '<div class="ays-pb-engagement-dicount-wrap-box">';
+
+                        $content[] = '<strong style="font-weight: bold;">';
+                            $content[] = esc_html__( "Limited Time <span style='color:#E85011;'>20%</span> SALE on <span><a href='https://popup-plugin.com' target='_blank' style='color:#E85011; text-decoration: underline;'>Popup Box</a></span>", "ays-popup-box" );
+                        $content[] = '</strong>';
+
+                        $content[] = '<br>';
+
+                        $content[] = '<strong>';
+                                $content[] = esc_html__( "Hurry up! <a href='https://popup-plugin.com' target='_blank'>Check it out!</a>", "ays-popup-box" );
+                        $content[] = '</strong>';
+
+                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-pb-engagement-dismiss-buttons-container-for-form">';
+
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<div id="ays-pb-engagement-dismiss-buttons-content">';
+                                    $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
+                                $content[] = '</div>';
+                            $content[] = '</form>';
+                            
+                        $content[] = '</div>';
+
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-engagement-dicount-wrap-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            $content[] = '<div class="ays-pb-countdown-container">';
+
+                                $content[] = '<div id="ays-pb-countdown">';
+                                    $content[] = '<ul>';
+                                        $content[] = '<li><span id="ays-pb-countdown-days"></span>days</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-hours"></span>Hours</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-minutes"></span>Minutes</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-seconds"></span>Seconds</li>';
+                                    $content[] = '</ul>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                    $content[] = '<span>🚀</span>';
+                                    $content[] = '<span>⌛</span>';
+                                    $content[] = '<span>🔥</span>';
+                                    $content[] = '<span>💣</span>';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<a href="https://popup-plugin.com" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank" style="height: 32px; display: flex; align-items: center; font-weight: 500; " >' . esc_html__( 'Buy Now !', "ays-popup-box" ) . '</a>';
+                $content[] = '</div>';
+            $content[] = '</div>';
+
+            $content = implode( '', $content );
+            echo $content;
+        }
+    } 
+
+    // Main banner
+    public function ays_pb_new_banner_message($ishmar){
+        if($ishmar == 0 ){
+
+            $ays_pb_sale_date = get_option('ays_pb_sale_date');
+
+            $val = 60*60*24*5;
+
+            $current_date = current_time( 'mysql' );
+            $date_diff = strtotime($current_date) - intval(strtotime($ays_pb_sale_date));
+            $days_diff = $date_diff / $val;
+
+            $style_attr = '';
+            if( $days_diff < 0 ){
+                $style_attr = 'style="display:none;"';
+            }
+
+            $content = array();
+            $pb_cta_button_link = sprintf('https://popup-plugin.com?utm_source=dashboard&utm_medium=popup-free&utm_campaign=sale-banner-%s', AYS_PB_NAME_VERSION);
+
+            $content[] = '<div id="ays-pb-new-mega-bundle-dicount-month-main" class="ays-pb-admin-notice notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month" class="ays_pb_dicount_month">';
+                    // $content[] = '<a href="https://ays-pro.com/mega-bundle" target="_blank" class="ays-pb-sale-banner-link"><img src="' . AYS_pb_ADMIN_URL . '/images/mega_bundle_logo_box.png"></a>';
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-text-box">';
+                        $content[] = '<div>';
+                            $content[] = '<span class="ays-pb-new-mega-bundle-title">';
+                                $content[] = sprintf('Get the Pro Version of <a href="%s" target="_blank" style="color:#ffffff; text-decoration: underline;">%s</a>', esc_url($pb_cta_button_link),esc_html__( "Popup Box", "ays-popup-box" ));
+                            $content[] = '</span>';
+                            $content[] = '</br>';
+                            $content[] = '<div class="ays-pb-new-mega-bundle-mobile-image-display-block display_none">';
+                                $content[] = '<img src="' . AYS_PB_ADMIN_URL . '/images/icons/pb-30-guaranteeicon.svg" style="width: 70px;">';
+                            $content[] = '</div>';
+                            $content[] = '<span class="ays-pb-new-mega-bundle-desc">';
+                                $content[] = '<img class="ays-pb-new-mega-bundle-guaranteeicon" src="' . AYS_PB_ADMIN_URL . '/images/icons/pb-guaranteeicon.svg" style="width: 30px;">';
+                                $content[] = esc_html__( "30 Day Money Back Guarantee", "ays-popup-box" );
+                            $content[] = '</span>';
+                        $content[] = '</div>';
+                        $content[] = '<div>';
+                            $content[] = '<img src="' . AYS_PB_ADMIN_URL . '/images/ays-pb-banner-sale-20.svg" class="ays-pb-new-mega-bundle-mobile-image-display-none" style="width: 70px;">';
+                        $content[] = '</div>';
+                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-pb-dismiss-buttons-container-for-form">';
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<div id="ays-pb-dismiss-buttons-content">';
+                                if( current_user_can( 'manage_options' ) ){
+                                    $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
+                                    $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner' ,  AYS_PB_NAME . '-sale-banner' );
+                                }
+                                $content[] = '</div>';
+                            $content[] = '</form>';
+                            
+                        $content[] = '</div>';
+
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-countdown-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            $content[] = '<div class="ays-pb-countdown-container">';
+
+                                $content[] = '<div ' . $style_attr . ' id="ays-pb-countdown">';
+
+                                    $content[] = '<div>';
+                                        $content[] = esc_html__( "Offer ends in:", "ays-popup-box" );
+                                    $content[] = '</div>';
+
+                                    $content[] = '<ul>';
+                                        $content[] = '<li><span id="ays-pb-countdown-days"></span>days</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-hours"></span>Hours</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-minutes"></span>Minutes</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-seconds"></span>Seconds</li>';
+                                    $content[] = '</ul>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                    $content[] = '<span>🚀</span>';
+                                    $content[] = '<span>⌛</span>';
+                                    $content[] = '<span>🔥</span>';
+                                    $content[] = '<span>💣</span>';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    // $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-coupon-wrap-button-box">';
+                    //     $content[] = '<div class="ays-pb-coupon-container">';
+                    //         $content[] = '<div class="ays-pb-coupon-row ays-pb-shortcode-box" onClick="selectAndCopyElementContents(this)" class="ays-pb-copy-element-box" data-toggle="tooltip" title="'. esc_html__('Click for copy.','ays-pb') .'">';
+                    //             $content[] = 'summer2025';
+                    //         $content[] = '</div>';
+                    //         $content[] = '<div class="ays-pb-coupon-text-row">';
+                    //             $content[] = __( "20% Extra Discount", 'ays-pb' );
+                    //         $content[] = '</div>';
+                    //     $content[] = '</div>';
+                    // $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-button-box">';
+                        $content[] = sprintf('<a href="%s" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">%s</a>', esc_url("https://popup-plugin.com/pricing?utm_source=dashboard&utm_medium=popup-free&utm_campaign=sale-banner-".AYS_PB_NAME_VERSION), esc_html__( 'Buy Now', "ays-popup-box" ));
+                        $content[] = '<span class="ays-pb-dicount-one-time-text">';
+                            $content[] = esc_html__( "One-time payment", "ays-popup-box" );
+                        $content[] = '</span>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+            $content[] = '</div>';
+
+            $banner_bg_image =  AYS_PB_ADMIN_URL . '/images/ays-pb-banner-background-20.svg';
+
+            $content[] = '<style>';
+                $content[] = 'div#ays-pb-new-mega-bundle-dicount-month-main{border:0;background:#fff;border-radius:20px;box-shadow:unset;position:relative;z-index:1;min-height:80px}div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info button{display:flex;align-items:center}div#ays-pb-new-mega-bundle-dicount-month-main div#ays-pb-dicount-month a.ays-pb-sale-banner-link:focus{outline:0;box-shadow:0}div#ays-pb-new-mega-bundle-dicount-month-main .btn-link{color:#007bff;background-color:transparent;display:inline-block;font-weight:400;text-align:center;white-space:nowrap;vertical-align:middle;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;border:1px solid transparent;padding:.375rem .75rem;font-size:1rem;line-height:1.5;border-radius:.25rem}div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info{background-image:url("'.$banner_bg_image.'");background-position:center right;background-repeat:no-repeat;background-size:cover;background-color:#5551ff}#ays-pb-new-mega-bundle-dicount-month-main .ays_pb_dicount_month{display:flex;align-items:center;justify-content:space-between;color:#fff}#ays-pb-new-mega-bundle-dicount-month-main .ays_pb_dicount_month img{width:80px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-sale-banner-link{display:flex;justify-content:center;align-items:center;width:200px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{font-size:14px;padding:12px;text-align:center}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{text-align:left;width:23%;display:flex;justify-content:space-around;align-items:flex-start}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:30%;display:flex;justify-content:center;align-items:center}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-button-box{width:20%;display:flex;justify-content:center;align-items:center;flex-direction:column}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-title{color:#fdfdfd;font-size:16.8px;font-style:normal;font-weight:600;line-height:normal}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-title-icon-row{display:inline-block}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-desc{display:inline-block;color:#fff;font-size:15px;font-style:normal;font-weight:400;line-height:normal;margin-top:10px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box strong{font-size:17px;font-weight:700;letter-spacing:.8px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-color{color:#971821}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-text-decoration{text-decoration:underline}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-buy-now-button-box{display:flex;justify-content:flex-end;align-items:center;width:30%}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-button,#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{align-items:center;font-weight:500}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{background:#971821;border-color:#fff;display:flex;justify-content:center;align-items:center;padding:5px 15px;font-size:16px;border-radius:5px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button:hover{background:#7d161d;border-color:#971821}#ays-pb-new-mega-bundle-dicount-month-main #ays-pb-dismiss-buttons-content{display:flex;justify-content:center}#ays-pb-new-mega-bundle-dicount-month-main #ays-pb-dismiss-buttons-content .ays-button{margin:0!important;font-size:13px;color:#fff}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-opacity-box{width:19%}#ays-pb-new-mega-bundle-dicount-month-main .ays-buy-now-opacity-button{padding:40px 15px;display:flex;justify-content:center;align-items:center;opacity:0}#ays-pb-countdown-main-container .ays-pb-countdown-container{margin:0 auto;text-align:center}#ays-pb-countdown-main-container #ays-pb-countdown-headline{letter-spacing:.125rem;text-transform:uppercase;font-size:18px;font-weight:400;margin:0;padding:9px 0 4px;line-height:1.3}#ays-pb-countdown-main-container li,#ays-pb-countdown-main-container ul{margin:0}#ays-pb-countdown-main-container li{display:inline-block;font-size:14px;list-style-type:none;padding:14px;text-transform:lowercase}#ays-pb-countdown-main-container li span{display:flex;justify-content:center;align-items:center;font-size:40px;min-height:62px;min-width:62px;border-radius:4.273px;border:.534px solid #f4f4f4;background:#9896ed}#ays-pb-countdown-main-container .emoji{display:none;padding:1rem}#ays-pb-countdown-main-container .emoji span{font-size:30px;padding:0 .5rem}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li{position:relative}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li span:after{content:":";color:#fff;position:absolute;top:10px;right:-5px;font-size:40px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li span#ays-pb-countdown-seconds:after{content:unset}#ays-pb-new-mega-bundle-dicount-month-main #ays-button-top-buy-now{display:flex;align-items:center;border-radius:6.409px;background:#f66123;padding:12px 32px;color:#fff;font-size:15px;font-style:normal;line-height:normal;margin:0!important}div#ays-pb-new-mega-bundle-dicount-month-main button.notice-dismiss:before{color:#fff;content:"X";font-family:cursive;font-size:22px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-new-mega-bundle-guaranteeicon{width:30px;margin-right:5px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-one-time-text{color:#fff;font-size:12px;font-style:normal;font-weight:600;line-height:normal}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-row{display:flex;flex-direction:row;justify-content:center;align-items:center;padding:6px;width:200px;background-color:#776dd9;border:2px dashed orange;border-radius:18px;font-size:22px;cursor:pointer}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-text-row{font-weight:700;font-size:14px;text-align:center}@media all and (max-width:1024px){#ays-pb-new-mega-bundle-dicount-month-main{display:none!important}}@media all and (max-width:768px){div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info.notice{display:none!important;background-position:bottom right;background-repeat:no-repeat;background-size:cover;border-radius:32px}div#ays-pb-new-mega-bundle-dicount-month-main{padding-right:0}div#ays-pb-new-mega-bundle-dicount-month-main .ays_pb_dicount_month{display:flex;align-items:center;justify-content:space-between;align-content:center;flex-wrap:wrap;flex-direction:column;padding:10px 0}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{width:100%!important;text-align:center}#ays-pb-countdown-main-container #ays-pb-countdown-headline{font-size:15px;font-weight:600}#ays-pb-countdown-main-container ul{font-weight:500}#ays-pb-countdown-main-container li span{font-size:35px;min-height:57px;min-width:55px}div#ays-pb-countdown-main-container li{padding:10px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-new-mega-bundle-mobile-image-display-none{display:none!important}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-new-mega-bundle-mobile-image-display-block{display:block!important;margin-top:5px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:100%!important;text-align:center;flex-direction:column;margin-top:20px;justify-content:center;align-items:center}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li span:after{top:unset}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:100%;display:flex;justify-content:center;align-items:center}#ays-pb-new-mega-bundle-dicount-month-main .ays-button{margin:0 auto!important}#ays-pb-new-mega-bundle-dicount-month-main #ays-pb-dismiss-buttons-content .ays-button{padding-left:unset!important}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-buy-now-button-box{justify-content:center}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{font-size:14px;padding:5px 10px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-buy-now-opacity-button{display:none}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dismiss-buttons-container-for-form{position:static!important}.comparison .product img{width:70px}.ays-pb-features-wrap .comparison a.price-buy{padding:8px 5px;font-size:11px}}@media screen and (max-width:1350px) and (min-width:768px){div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info.notice{background-position:bottom right;background-repeat:no-repeat;background-size:cover}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box strong{font-size:15px}#ays-pb-countdown-main-container li{font-size:11px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-opacity-box{display:none}}@media screen and (max-width:1680px){#ays-pb-countdown-main-container li span{font-size:30px;min-height:50px;min-width:50px}}@media screen and (max-width:1680px) and (min-width:1551px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:29%}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:30%}}@media screen and (max-width:1410px){#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-row{width:150px}}@media screen and (max-width:1550px) and (min-width:1400px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:31%}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:35%}}@media screen and (max-width:1400px) and (min-width:1250px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:35%}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:40%}div#ays-pb-countdown-main-container li span{font-size:30px;min-height:50px;min-width:50px}}@media screen and (max-width:1274px){div#ays-pb-countdown-main-container li span{font-size:25px;min-height:40px;min-width:40px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-title{font-size:15px}}@media screen and (max-width:1200px){#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-button-box{margin-bottom:16px}#ays-pb-countdown-main-container ul{padding-left:0}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-row{width:120px;font-size:18px}#ays-pb-new-mega-bundle-dicount-month-main #ays-button-top-buy-now{padding:12px 20px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{font-size:12px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-desc{font-size:13px}}@media screen and (max-width:1076px) and (min-width:769px){#ays-pb-countdown-main-container li{padding:10px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-row{width:100px;font-size:16px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-button-box{margin-bottom:16px}#ays-pb-new-mega-bundle-dicount-month-main #ays-button-top-buy-now{padding:12px 15px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{font-size:11px;padding:12px 0}}@media screen and (max-width:1250px) and (min-width:769px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:45%}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:35%}div#ays-pb-countdown-main-container li span{font-size:30px;min-height:50px;min-width:50px}}';
+            $content[] = '</style>';
+
+            $content = implode( '', $content );
+            echo $content;
+        }
+    }
+
+    // New Mega Bundle 2026
+    public static function ays_pb_new_mega_bundle_message_2026($ishmar){
+        if( $ishmar == 0 ){
+            $content = array();
+
+            $date = time() + (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS);
+            $now_date = date('M d, Y H:i:s', $date);
+
+            $pb_banner_date = strtotime( Ays_Pb_Admin::ays_pb_update_banner_time() );
+
+            $diff = $pb_banner_date - $date;
+
+            $style_attr = '';
+            if( $diff < 0 ){
+                $style_attr = 'style="display:none;"';
+            }
+
+            $pb_cta_button_link = esc_url( 'https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=popup-free&utm_campaign=20-sale-banner-' . AYS_PB_NAME_VERSION );
+
+            $content[] = '<div id="ays-pb-new-mega-bundle-dicount-month-main" class="ays-pb-admin-notice notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month" class="ays_pb_dicount_month">';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-text-box">';
+                        $content[] = '<div>';
+                            $content[] = '<div class="ays-pb-dicount-logo-box">';
+                                $content[] = '<a href="' . $pb_cta_button_link . '" target="_blank" class="ays-pb-sale-banner-link"><img src="' . AYS_PB_ADMIN_URL . '/images/ays-pb-and-lms-popup-icon.svg" style="filter: drop-shadow(1px 2px 3px #141414);"></a>';
+
+                                $content[] = '<div>';
+                                    $content[] = '<span class="ays-pb-new-mega-bundle-title">';
+                                        $content[] = sprintf(
+                                        /* translators: 1: opening link wrapper with <a> tag, 2: closing </a> tag */
+                                        __( 'Upgrade to %1$s Popup Box Pro %2$s', 'ays-popup-box' ),
+                                        '<span style="display:inline-block; margin-right:5px;"><a href="' . esc_url( $pb_cta_button_link ) . '" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important; text-decoration: underline;">',
+                                        '</a></span>'
+                                    );
+                                    $content[] = '</span>';
+                                    $content[] = '</br>';
+                                    $content[] = '<span class="ays-pb-new-mega-bundle-desc">';
+                                        $content[] = __( "30 Day Money Back Guarantee", 'ays-popup-box' );
+                                    $content[] = '</span>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div class="ays-pb-new-mega-bundle-title-icon-row" style="display: inline-block;">';
+                                    $content[] = '<img src="' . AYS_PB_ADMIN_URL . '/images/ays-pb-banner-sale-20.svg" class="ays-pb-new-mega-bundle-mobile-image-display-none" style="width: 70px;">';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+
+                        $content[] = '</div>';
+
+                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-pb-dismiss-buttons-container-for-form">';
+
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<div id="ays-pb-dismiss-buttons-content">';
+                                if( current_user_can( 'manage_options' ) ){
+                                    $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">'. __( "Dismiss ad", 'ays-popup-box' ) .'</button>';
+                                    $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner' ,  AYS_PB_NAME . '-sale-banner' );
+                                }
+                                $content[] = '</div>';
+                            $content[] = '</form>';
+                            
+                        $content[] = '</div>';
+
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-countdown-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            $content[] = '<div class="ays-pb-countdown-container">';
+
+                                $content[] = '<div ' . $style_attr . ' id="ays-pb-countdown">';
+
+                                    $content[] = '<ul>';
+
+                                    $content[] = '<li><span id="ays-pb-countdown-days"></span></li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-hours"></span></li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-minutes"></span></li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-seconds"></span></li>';
+                                    $content[] = '</ul>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-button-box">';
+                        $content[] = '<div class="ays-pb-dicount-banner-coupon-box" onclick="aysPbBundleCopyToClipboard(\'POPUP20\')" title="' . __( 'Click to copy', "ays-popup-box" ) . '">';
+                            $content[] = '<span class="ays-pb-dicount-banner-coupon-text">POPUP20</span>';
+                            $content[] = '<svg class="ays-pb-dicount-banner-copy-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">';
+                                $content[] = '<path d="M13.5 2.5H6.5C5.67 2.5 5 3.17 5 4V10C5 10.83 5.67 11.5 6.5 11.5H13.5C14.33 11.5 15 10.83 15 10V4C15 3.17 14.33 2.5 13.5 2.5ZM13.5 10H6.5V4H13.5V10ZM2.5 6.5V12.5C2.5 13.33 3.17 14 4 14H10V12.5H4V6.5H2.5Z" fill="white"/>';
+                            $content[] = '</svg>';
+                        $content[] = '</div>';
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-button-box">';
+                        $content[] = '<a href="'. $pb_cta_button_link .'" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . __( 'Buy Now', 'ays-popup-box' ) . '</a>';
+                        $content[] = '<span class="ays-pb-dicount-one-time-text">';
+                            $content[] = __( "One-time payment", 'ays-popup-box' );
+                        $content[] = '</span>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+            $content[] = '</div>';
+
+            $content[] = '<script>';
+            $content[] = "
+                function aysPbBundleCopyToClipboard(text) {
+                    var textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    
+                    textarea.select();
+                    textarea.setSelectionRange(0, 99999);
+                    
+                    try {
+                        document.execCommand('copy');
+                        aysPbBundleShowCopyNotification('" . __( 'Coupon code copied!', "ays-popup-box" ) . "');
+                    } catch (err) {
+                        console.error('Failed to copy text: ', err);
+                    }
+                    
+                    document.body.removeChild(textarea);
+                }
+
+                function aysPbBundleShowCopyNotification(message) {
+                    var existingNotification = document.querySelector('.ays-pb-dicount-banner-copy-notification');
+                    if (existingNotification) {
+                        document.body.removeChild(existingNotification);
+                    }
+                    
+                    var notification = document.createElement('div');
+                    notification.className = 'ays-pb-dicount-banner-copy-notification';
+                    notification.textContent = message;
+                    document.body.appendChild(notification);
+                    
+                    setTimeout(function() {
+                        notification.classList.add('show');
+                    }, 10);
+                    
+                    setTimeout(function() {
+                        notification.classList.remove('show');
+                        setTimeout(function() {
+                            if (notification.parentNode) {
+                                document.body.removeChild(notification);
+                            }
+                        }, 300);
+                    }, 2000);
+                }";
+            $content[] = '</script>';   
+
+            // /* New Mega Bundle Banner | Start */
+            $content[] = '<style id="ays-pb-mega-bundle-styles-inline-css">';
+            $content[] = '
+            div#ays-pb-new-mega-bundle-dicount-month-main{border:0;background:#fff;border-radius:20px;box-shadow:unset;position:relative;z-index:1;min-height:80px}div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info button{display:flex;align-items:center}div#ays-pb-new-mega-bundle-dicount-month-main div#ays-pb-dicount-month a.ays-pb-sale-banner-link:focus{outline:0;box-shadow:0}div#ays-pb-new-mega-bundle-dicount-month-main .btn-link{color:#007bff;background-color:transparent;display:inline-block;font-weight:400;text-align:center;white-space:nowrap;vertical-align:middle;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;border:1px solid transparent;padding:.375rem .75rem;font-size:1rem;line-height:1.5;border-radius:.25rem}div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info{background-image:url("'. AYS_PB_ADMIN_URL .'/images/ays-pb-banner-background-20.svg");background-position:center right;background-repeat:no-repeat;background-size:cover;background-color:#5551ff;padding:1px 38px 1px 12px}#ays-pb-new-mega-bundle-dicount-month-main .ays_pb_dicount_month{display:flex;align-items:center;justify-content:space-between;color:#fff}#ays-pb-new-mega-bundle-dicount-month-main .ays_pb_dicount_month img{width:60px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-sale-banner-link{display:flex;justify-content:center;align-items:center;width:60px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{font-size:14px;padding:12px;text-align:center}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{text-align:left;width:auto;display:flex;justify-content:space-around;align-items:flex-start}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:30%;display:flex;justify-content:center;align-items:center}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-button-box{width:20%;display:flex;justify-content:center;align-items:center;flex-direction:column}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-pb-dicount-logo-box{display:flex;justify-content:flex-start;align-items:center;gap:20px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-title{color:#fdfdfd;font-size:19px;font-style:normal;font-weight:600;line-height:normal}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-title-icon-row{display:inline-block}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-desc{display:inline-block;color:#fff;font-size:15px;font-style:normal;font-weight:400;line-height:normal;margin-top:10px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box strong{font-size:17px;font-weight:700;letter-spacing:.8px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-color{color:#971821}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-text-decoration{text-decoration:underline}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-buy-now-button-box{display:flex;justify-content:flex-end;align-items:center;width:30%}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-button,#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{align-items:center;font-weight:500}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{background:#971821;border-color:#fff;display:flex;justify-content:center;align-items:center;padding:5px 15px;font-size:16px;border-radius:5px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button:hover{background:#7d161d;border-color:#971821}#ays-pb-new-mega-bundle-dicount-month-main #ays-pb-dismiss-buttons-content{display:flex;justify-content:center}#ays-pb-new-mega-bundle-dicount-month-main #ays-pb-dismiss-buttons-content .ays-button{margin:0!important;font-size:13px;color:#fff}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-opacity-box{width:19%}#ays-pb-new-mega-bundle-dicount-month-main .ays-buy-now-opacity-button{padding:40px 15px;display:flex;justify-content:center;align-items:center;opacity:0}#ays-pb-countdown-main-container .ays-pb-countdown-container{margin:0 auto;text-align:center}#ays-pb-countdown-main-container #ays-pb-countdown-headline{letter-spacing:.125rem;text-transform:uppercase;font-size:18px;font-weight:400;margin:0;padding:9px 0 4px;line-height:1.3}#ays-pb-countdown-main-container li,#ays-pb-countdown-main-container ul{margin:0}#ays-pb-countdown-main-container li{display:inline-block;font-size:14px;list-style-type:none;padding:14px;text-transform:lowercase}#ays-pb-countdown-main-container li span{display:flex;justify-content:center;align-items:center;font-size:22px;min-height:40px;min-width:40px;border-radius:4.273px;border:.534px solid #f4f4f4;background:#9896ed;color:#fff}#ays-pb-countdown-main-container .emoji{display:none;padding:1rem}#ays-pb-countdown-main-container .emoji span{font-size:30px;padding:0 .5rem}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li{position:relative}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li span:after{content:":";color:#fff;position:absolute;top:0;right:-5px;font-size:40px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li span#ays-pb-countdown-seconds:after{content:unset}#ays-pb-new-mega-bundle-dicount-month-main #ays-button-top-buy-now{display:flex;align-items:center;border-radius:6.409px;background:#f66123;padding:12px 32px;color:#fff;font-size:15px;font-style:normal;line-height:normal;margin:0!important}div#ays-pb-new-mega-bundle-dicount-month-main button.notice-dismiss:before{color:#fff;content:"x";font-family:sans-serif;font-size:22px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-new-mega-bundle-guaranteeicon{width:30px;margin-right:5px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-one-time-text{color:#fff;font-size:12px;font-style:normal;font-weight:600;line-height:normal}@media all and (max-width:768px){div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info.notice{display:none!important;background-position:bottom right;background-repeat:no-repeat;background-size:cover;border-radius:32px}div#ays-pb-new-mega-bundle-dicount-month-main{padding-right:0}div#ays-pb-new-mega-bundle-dicount-month-main .ays_pb_dicount_month{display:flex;align-items:center;justify-content:space-between;align-content:center;flex-wrap:wrap;flex-direction:column;padding:10px 0}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{width:100%!important;text-align:center}#ays-pb-countdown-main-container #ays-pb-countdown-headline{font-size:15px;font-weight:600}#ays-pb-countdown-main-container ul{font-weight:500}div#ays-pb-countdown-main-container li{padding:10px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-new-mega-bundle-mobile-image-display-none{display:none!important}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-new-mega-bundle-mobile-image-display-block{display:block!important;margin-top:5px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:100%!important;text-align:center;flex-direction:column;margin-top:20px;justify-content:center;align-items:center}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box li span:after{top:unset}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:100%;display:flex;justify-content:center;align-items:center}#ays-pb-new-mega-bundle-dicount-month-main .ays-button{margin:0 auto!important}#ays-pb-new-mega-bundle-dicount-month-main #ays-pb-dismiss-buttons-content .ays-button{padding-left:unset!important}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-buy-now-button-box{justify-content:center}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{font-size:14px;padding:5px 10px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-buy-now-opacity-button{display:none}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dismiss-buttons-container-for-form{position:static!important}.comparison .product img{width:70px}.ays-pb-features-wrap .comparison a.price-buy{padding:8px 5px;font-size:11px}}@media screen and (max-width:1350px) and (min-width:768px){div#ays-pb-new-mega-bundle-dicount-month-main.ays_pb_dicount_info.notice{background-position:bottom right;background-repeat:no-repeat;background-size:cover}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box strong{font-size:15px}#ays-pb-countdown-main-container li{font-size:11px}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-opacity-box{display:none}}@media screen and (max-width:1680px) and (min-width:1551px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:29%}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:30%}}@media screen and (max-width:1410px){#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-row{width:150px}}@media screen and (max-width:1550px) and (min-width:1400px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:35%}}@media screen and (max-width:1400px) and (min-width:1250px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:35%}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:40%}}@media screen and (max-width:1274px){#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-title{font-size:15px}}@media screen and (max-width:1200px){#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-button-box{margin-bottom:16px}#ays-pb-countdown-main-container ul{padding-left:0}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-row{width:120px;font-size:18px}#ays-pb-new-mega-bundle-dicount-month-main #ays-button-top-buy-now{padding:12px 20px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{font-size:12px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-desc{font-size:13px}}@media screen and (max-width:1076px) and (min-width:769px){#ays-pb-countdown-main-container li{padding:10px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-coupon-row{width:100px;font-size:16px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-button-box{margin-bottom:16px}#ays-pb-new-mega-bundle-dicount-month-main #ays-button-top-buy-now{padding:12px 15px}#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box{font-size:11px;padding:12px 0}}@media screen and (max-width:1250px) and (min-width:769px){div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:45%}div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:35%}}';
+            $content[] = '
+                /* Right section */
+                .ays-pb-dicount-banner-right {
+                    display: flex;
+                    align-items: center;
+                    gap: 20px;
+                }
+
+                .ays-pb-dicount-banner-coupon-box {
+                    border: 2px dashed rgba(255, 255, 255, 0.4);
+                    padding: 8px 16px;
+                    border-radius: 6px;
+                    background: #9896ed;
+                    cursor: pointer;
+                    transition: all 0.3s;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    backdrop-filter: blur(10px);
+                }
+
+                .ays-pb-dicount-banner-coupon-box:hover {
+                    background: rgba(255, 255, 255, 0.2);
+                    border-color: rgba(255, 255, 255, 0.6);
+                    transform: translateY(-1px);
+                }
+
+                .ays-pb-dicount-banner-coupon-text {
+                    font-size: 16px;
+                    font-weight: 700;
+                    letter-spacing: 1px;
+                    color: #fff;
+                    font-family: monospace;
+                }
+
+                .ays-pb-dicount-banner-copy-icon {
+                    opacity: 0.8;
+                    transition: opacity 0.3s;
+                }
+
+                .ays-pb-dicount-banner-coupon-box:hover .ays-pb-dicount-banner-copy-icon {
+                    opacity: 1;
+                }
+
+                .ays-pb-dicount-banner-btn-arrow {
+                    display: inline-block;
+                    transition: transform 0.3s;
+                }
+
+                .ays-pb-dicount-banner-buy-now-btn:hover .ays-pb-dicount-banner-btn-arrow {
+                    transform: translateX(4px);
+                }
+
+                /* Notification */
+                .ays-pb-dicount-banner-copy-notification {
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(0, 0, 0, 0.8);
+                    color: #fff;
+                    padding: 12px 24px;
+                    border-radius: 8px;
+                    font-size: 14px;
+                    z-index: 10000;
+                    opacity: 0;
+                    transition: opacity 0.3s;
+                }
+
+                .ays-pb-dicount-banner-copy-notification.show {
+                    opacity: 1;
+                }
+
+                @media screen and (max-width: 1280px) {
+                    div#ays-pb-new-mega-bundle-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box {
+                        display: none;
+                    }
+                }
+            ';
+            $content[] = '</style>';
+            // /* New Mega Bundle Banner | End */
+
+            $content = implode( '', $content );
+            echo ($content);        
+        }
+    }
+
+    // New Mega Bundle
+    public function ays_pb_new_mega_bundle_message_2025($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+
+            $pb_cta_button_link = sprintf('https://ays-pro.com/essential-bundle/?utm_source=dashboard&utm_medium=popup-free&utm_campaign=essential-sale-banner-%s', AYS_PB_NAME_VERSION);
+
+            $content[] = '<div id="ays-pb-new-mega-bundle-2025-dicount-month-main" class="ays-pb-notice notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month" class="ays_pb_dicount_month">';
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-text-box">';
+                        $content[] = '<div>';
+
+                            $content[] = '<span class="ays-pb-new-mega-bundle-2025-title">';
+                                /* translators: %s: link to Essential Bundle and %s: (Quiz + Form + Popup) */
+                                $content[] = sprintf(' <a href="%s" target="_blank" style="color:#ffffff; text-decoration: underline;">Essential Bundle</a> ( %s )', esc_url($pb_cta_button_link), esc_html__( "Quiz + Form + Popup", "ays-popup-box" ));
+                            $content[] = '</span>';
+                            $content[] = '</br>';
+
+                            $content[] = '<span class="ays-pb-new-mega-bundle-2025-desc">';
+                                $content[] = '<img style="width: 30px;height: 30px;margin-right: 5px;" src="' . esc_attr(AYS_PB_ADMIN_URL) . '/images/icons/pb-guaranteeicon.svg" width="30" height="30">';
+                                $content[] = __( "30 Day Money Back Guarantee", 'ays-popup-box' );
+                            $content[] = '</span>';
+                        $content[] = '</div>';
+                        $content[] = '<div>';
+                                $content[] = '<img class="ays-pb-new-mega-bundle-guaranteeicon" src="' . AYS_PB_ADMIN_URL . '/images/ays-pb-banner-50.svg" style="width: 80px;">';
+                        $content[] = '</div>';
+
+                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-pb-dismiss-buttons-container-for-form">';
+
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<div id="ays-pb-dismiss-buttons-content">';
+                                if( current_user_can( 'manage_options' ) ){
+                                    $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">'. __( "Dismiss ad", 'ays-popup-box' ) .'</button>';
+                                    $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner' ,  AYS_PB_NAME . '-sale-banner' );
+                                }
+                                $content[] = '</div>';
+                            $content[] = '</form>';
+                            
+                        $content[] = '</div>';
+
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-countdown-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            $content[] = '<div class="ays-pb-countdown-container">';
+
+                                $content[] = '<div id="ays-pb-countdown">';
+
+                                    $content[] = '<ul>';
+                                        $content[] = '<li><span id="ays-pb-countdown-days"></span>'. __( "Days", 'ays-popup-box' ) .'</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-hours"></span>'. __( "Hours", 'ays-popup-box' ) .'</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-minutes"></span>'. __( "Minutes", 'ays-popup-box' ) .'</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-seconds"></span>'. __( "Seconds", 'ays-popup-box' ) .'</li>';
+                                    $content[] = '</ul>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                    $content[] = '<span></span>';
+                                    $content[] = '<span></span>';
+                                    $content[] = '<span></span>';
+                                    $content[] = '<span></span>';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-button-box">';
+                        $content[] = '<a href="'. $pb_cta_button_link .'" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . __( 'Buy Now', 'ays-popup-box' ) . '</a>';
+                        $content[] = '<span class="ays-pb-dicount-one-time-text">';
+                            $content[] = __( "One-time payment", 'ays-popup-box' );
+                        $content[] = '</span>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+
+                $content[] = '<style>';
+                $content[] = 'div#ays-pb-new-mega-bundle-2025-dicount-month-main{border:0;background:#5551ff;border-radius:20px;box-shadow:unset;position:relative;z-index:1;min-height:80px}div#ays-pb-new-mega-bundle-2025-dicount-month-main.ays_pb_dicount_info button{display:flex;align-items:center}div#ays-pb-new-mega-bundle-2025-dicount-month-main div#ays-pb-dicount-month a.ays-pb-sale-banner-link:focus{outline:0;box-shadow:0}div#ays-pb-new-mega-bundle-2025-dicount-month-main .btn-link{color:#007bff;background-color:transparent;display:inline-block;font-weight:400;text-align:center;white-space:nowrap;vertical-align:middle;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;border:1px solid transparent;padding:.375rem .75rem;font-size:1rem;line-height:1.5;border-radius:.25rem}div#ays-pb-new-mega-bundle-2025-dicount-month-main.ays_pb_dicount_info{background-image:url("' . esc_attr(AYS_PB_ADMIN_URL) . '/images/new-mega-bundle-logo-background.svg");background-position:center right;background-repeat:no-repeat;background-size:cover}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays_pb_dicount_month{display:flex;align-items:center;justify-content:space-between;color:#fff}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays_pb_dicount_month img{width:80px}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-sale-banner-link{display:flex;justify-content:center;align-items:center;width:200px}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box{font-size:14px;padding:12px;text-align:center}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{text-align:left;width:30%;display:flex;justify-content:space-between;align-items:center}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:30%;display:flex;justify-content:flex-start;align-items:center}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-button-box{width:20%;display:flex;justify-content:center;align-items:center;flex-direction:column}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-2025-title{color:#fdfdfd;font-size:18px;font-style:normal;font-weight:600;line-height:normal}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-2025-title-icon-row{display:inline-block}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box .ays-pb-new-mega-bundle-2025-desc{display:inline-block;color:#fff;font-size:16px;font-style:normal;font-weight:400;line-height:normal;margin-top:10px}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box strong{font-size:17px;font-weight:700;letter-spacing:.8px}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-color{color:#971821}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-text-decoration{text-decoration:underline}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-buy-now-button-box{display:flex;justify-content:flex-end;align-items:center;width:30%}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box .ays-button,#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{align-items:center;font-weight:500}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{background:#971821;border-color:#fff;display:flex;justify-content:center;align-items:center;padding:5px 15px;font-size:16px;border-radius:5px}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button:hover{background:#7d161d;border-color:#971821}#ays-pb-new-mega-bundle-2025-dicount-month-main #ays-pb-dismiss-buttons-content{display:flex;justify-content:center}#ays-pb-new-mega-bundle-2025-dicount-month-main #ays-pb-dismiss-buttons-content .ays-button{margin:0!important;font-size:13px;color:#fff}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-opacity-box{width:19%}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-buy-now-opacity-button{padding:40px 15px;display:flex;justify-content:center;align-items:center;opacity:0}#ays-pb-countdown-main-container .ays-pb-countdown-container{margin:0 auto;text-align:center}#ays-pb-countdown-main-container #ays-pb-countdown-headline{letter-spacing:.125rem;text-transform:uppercase;font-size:18px;font-weight:400;margin:0;padding:9px 0 4px;line-height:1.3}#ays-pb-countdown-main-container li,#ays-pb-countdown-main-container ul{margin:0}#ays-pb-countdown-main-container li{display:inline-block;font-size:14px;list-style-type:none;padding:14px;text-transform:capitalize}#ays-pb-countdown-main-container li span{display:flex;justify-content:center;align-items:center;font-size:40px;min-height:62px;min-width:62px;border-radius:4.273px;border:.534px solid #f4f4f4;background:#9896ed}#ays-pb-countdown-main-container .emoji{display:none;padding:1rem}#ays-pb-countdown-main-container .emoji span{font-size:30px;padding:0 .5rem}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box li{position:relative}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box li span:after{content:":";color:#fff;position:absolute;top:10px;right:-5px;font-size:40px}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box li span#ays-pb-countdown-seconds:after{content:unset}#ays-pb-new-mega-bundle-2025-dicount-month-main #ays-button-top-buy-now{display:flex;align-items:center;border-radius:6.409px;background:#f56123;padding:12px 32px;color:#fff;font-size:15px;font-style:normal;line-height:normal;margin:0!important;border-color:#f56123}#ays-pb-new-mega-bundle-2025-dicount-month-main #ays-button-top-buy-now:hover{background:#ff8653;border-color:#ff8653}#ays-pb-new-mega-bundle-2025-dicount-month-main #ays-button-top-buy-now:active{background:#bd4b1c;border-color:#bd4b1c}div#ays-pb-new-mega-bundle-2025-dicount-month-main button.notice-dismiss:before{color:#fff;content:"X";font-family:sans-serif;font-size:22px;transition:.2s ease-out}div#ays-pb-new-mega-bundle-2025-dicount-month-main button.notice-dismiss:hover:before{color:#edc9b8}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-new-mega-bundle-2025-guaranteeicon{width:30px;margin-right:5px}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-one-time-text{color:#fff;font-size:12px;font-style:normal;font-weight:600;line-height:normal}@media all and (max-width:768px){div#ays-pb-new-mega-bundle-2025-dicount-month-main{padding-right:0}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays_pb_dicount_month{display:flex;align-items:center;justify-content:space-between;align-content:center;flex-wrap:wrap;flex-direction:column;padding:10px 0}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box{width:100%!important;text-align:center}#ays-pb-countdown-main-container #ays-pb-countdown-headline{font-size:15px;font-weight:600}#ays-pb-countdown-main-container ul{font-weight:500}#ays-pb-countdown-main-container li span{font-size:35px;min-height:57px;min-width:55px}div#ays-pb-countdown-main-container li{padding:10px}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-new-mega-bundle-2025-mobile-image-display-none{display:none!important}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-new-mega-bundle-2025-mobile-image-display-block{display:block!important;margin-top:5px}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:100%!important;text-align:center;flex-direction:column;margin-top:20px;justify-content:center;align-items:center;gap:10px}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box li span:after{top:unset}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:100%;display:flex;justify-content:center;align-items:center}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-button{margin:0 auto!important}div#ays-pb-new-mega-bundle-2025-dicount-month-main.ays_pb_dicount_info.notice{background-position:bottom right;background-repeat:no-repeat;background-size:cover;border-radius:32px}#ays-pb-new-mega-bundle-2025-dicount-month-main #ays-pb-dismiss-buttons-content .ays-button{padding-left:unset!important}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-buy-now-button-box{justify-content:center}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box .ays-buy-now-button{font-size:14px;padding:5px 10px}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-buy-now-opacity-button{display:none}#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dismiss-buttons-container-for-form{position:static!important}.comparison .product img{width:70px}.ays-pb-features-wrap .comparison a.price-buy{padding:8px 5px;font-size:11px}}@media screen and (max-width:1305px) and (min-width:768px){div#ays-pb-new-mega-bundle-2025-dicount-month-main.ays_pb_dicount_info.notice{background-position:bottom right;background-repeat:no-repeat;background-size:cover}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box strong{font-size:15px}#ays-pb-countdown-main-container li{font-size:11px}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-opacity-box{display:none}}@media screen and (max-width:1680px) and (min-width:1551px){div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:29%}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:30%}}@media screen and (max-width:1550px) and (min-width:1400px){div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:31%}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:35%}}@media screen and (max-width:1400px) and (min-width:1200px){div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:35%}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:40%}div#ays-pb-countdown-main-container li span{font-size:30px;min-height:50px;min-width:50px}}@media screen and (max-width:1200px) and (min-width:769px){div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-countdown-box{width:45%}div#ays-pb-new-mega-bundle-2025-dicount-month-main .ays-pb-dicount-wrap-box.ays-pb-dicount-wrap-text-box{width:35%}div#ays-pb-countdown-main-container li span{font-size:30px;min-height:50px;min-width:50px}}
+
+                    @media all and (max-width: 768px) {
+                        div#ays-pb-new-mega-bundle-2025-dicount-month-main.ays_pb_dicount_info.notice {
+                            display: none !important;
+                        }
+                    }
+
+                ';
+                $content[] = '</style>';
+            $content[] = '</div>';
+
+            $content = implode( '', $content );
+            // echo wp_kses_post($content);
+            echo ($content);
+        }
+    }
+
+
+    // Christmas Top Banner 2024
+    public function ays_pb_christmas_top_message_2024($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+
+            $content[] = '<div id="ays-pb-christmas-top-bundle-dicount-month-main" class="notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month" class="ays_pb_dicount_month">';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-countdown-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            $content[] = '<div class="ays-pb-countdown-container">';
+
+                                $content[] = '<div id="ays-pb-countdown">';
+
+                                    $content[] = '<div>';
+                                        $content[] = esc_html__( "Offer ends in:", "ays-popup-box" );
+                                    $content[] = '</div>';
+
+                                    $content[] = '<ul>';
+                                        $content[] = '<li><span id="ays-pb-countdown-days"></span>'. esc_html__( "Days", "ays-popup-box" ) .'</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-hours"></span>'. esc_html__( "Hours", "ays-popup-box" ) .'</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-minutes"></span>'. esc_html__( "Minutes", "ays-popup-box" ) .'</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-seconds"></span>'. esc_html__( "Seconds", "ays-popup-box" ) .'</li>';
+                                    $content[] = '</ul>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                    $content[] = '<span>🚀</span>';
+                                    $content[] = '<span>⌛</span>';
+                                    $content[] = '<span>🔥</span>';
+                                    $content[] = '<span>💣</span>';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-text-box">';
+                        $content[] = '<div>';
+
+                            $content[] = '<span class="ays-pb-christmas-top-bundle-title">';
+                                $content[] = '<span>';
+                                    $content[] = sprintf('<a href="https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=christmas-sale-banner%s" class="ays-pb-christmas-top-bundle-title-link" target="_blank">', AYS_PB_NAME_VERSION);
+                                        $content[] = esc_html__( "Christmas Sale", "ays-popup-box" );
+                                    $content[] = '</a>';
+                                $content[] = '</span>';
+                            $content[] = '</span>';
+
+                            $content[] = '</br>';
+
+                            $content[] = '<span class="ays-pb-christmas-top-bundle-desc">';
+                                $content[] = sprintf('<a class="ays-pb-christmas-top-bundle-desc" href="https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=christmas-sale-banner%s" class="ays-pb-christmas-top-bundle-title-link" target="_blank">', AYS_PB_NAME_VERSION);
+                                    $content[] = esc_html__( "20% Extra OFF", "ays-popup-box" );
+                                $content[] = '</a>';
+                            $content[] = '</span>';
+                        $content[] = '</div>';
+
+                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-pb-dismiss-buttons-container-for-form">';
+
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<div id="ays-pb-dismiss-buttons-content">';
+                                if( current_user_can( 'manage_options' ) ){
+                                    $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">'. esc_html__( "Dismiss ad", "ays-popup-box" ) .'</button>';
+                                    $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner' ,  AYS_PB_NAME . '-sale-banner' );
+                                }
+                                $content[] = '</div>';
+                            $content[] = '</form>';
+                            
+                        $content[] = '</div>';
+
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-christmas-top-bundle-coupon-text-box">';
+                        $content[] = '<div class="ays-pb-christmas-top-bundle-coupon-row">';
+                            $content[] = 'xmas20off';
+                        $content[] = '</div>';
+
+                        $content[] = '<div class="ays-pb-christmas-top-bundle-text-row">';
+                            $content[] = esc_html__( '20% Extra Discount Coupon', "ays-popup-box" );
+                        $content[] = '</div>';
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-button-box">';
+                        $content[] = sprintf('<a href="https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=christmas-sale-banner%s" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">', AYS_PB_NAME_VERSION);
+                            $content[] =  esc_html__( 'Get Your Deal', "ays-popup-box" );
+                        $content[] =  '</a>';
+                        $content[] = '<span class="ays-pb-dicount-one-time-text">';
+                            $content[] = esc_html__( "One-time payment", "ays-popup-box" );
+                        $content[] = '</span>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+            $content[] = '</div>';
+
+            $content = implode( '', $content );
+            echo $content;
+        }
+    }
+
+    public function ays_pb_new_banner_message_2024($ishmar) {
+        if ($ishmar == 0) {
+            $content = array();
+
+            $content[] = '<div id="ays-pb-new-pb-banner-dicount-month-main-2024" class="notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<div id="ays-pb-dicount-month" class="ays_pb_dicount_month">';
+
+                    $content[] = '<div class="ays-pb-discount-box-sale-image"></div>';
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-text-box">';
+
+                        $content[] = '<div class="ays-pb-dicount-wrap-text-box-texts">';
+                            $content[] = '<div>
+                                            <a href="https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=sale-banner-30" target="_blank" style="color:#30499B;">
+                                            <span class="ays-pb-new-pb-banner-limited-text">Limited</span> Offer for Popup Box</a><br>
+                                          </div>';
+                        $content[] = '</div>';
+
+                        $content[] = '<div style="font-size: 17px;">';
+                            $content[] = '<img style="width: 24px;height: 24px;" src="' . esc_attr(AYS_PB_ADMIN_URL) . '/images/icons/guarantee-new.png">';
+                            $content[] = '<span style="padding-left: 4px; font-size: 14px; font-weight: 600;"> 30 Day Money Back Guarantee</span>';
+                            
+                        $content[] = '</div>';
+
+                       
+
+                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-pb-dismiss-buttons-container-for-pb">';
+
+                            $content[] = '<form action="" method="POST">';
+                                $content[] = '<div id="ays-pb-dismiss-buttons-content">';
+                                    if( current_user_can( 'manage_options' ) ){
+                                        $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0; color: #30499B;
+                                        ">Dismiss ad</button>';
+                                        $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner' ,  AYS_PB_NAME . '-sale-banner' );
+                                    }
+                                $content[] = '</div>';
+                            $content[] = '</form>';
+                            
+                        $content[] = '</div>';
+
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-countdown-box">';
+
+                        $content[] = '<div id="ays-pb-countdown-main-container">';
+                            $content[] = '<div class="ays-pb-countdown-container">';
+
+                                $content[] = '<div id="ays-pb-countdown">';
+
+                                    $content[] = '<div style="font-weight: 500;">';
+                                        $content[] = esc_html__( "Offer ends in:", "ays-popup-box" );
+                                    $content[] = '</div>';
+
+                                    $content[] = '<ul>';
+                                        $content[] = '<li><span id="ays-pb-countdown-days"></span>days</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-hours"></span>Hours</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-minutes"></span>Minutes</li>';
+                                        $content[] = '<li><span id="ays-pb-countdown-seconds"></span>Seconds</li>';
+                                    $content[] = '</ul>';
+                                $content[] = '</div>';
+
+                                $content[] = '<div id="ays-pb-countdown-content" class="emoji">';
+                                    $content[] = '<span>🚀</span>';
+                                    $content[] = '<span>⌛</span>';
+                                    $content[] = '<span>🔥</span>';
+                                    $content[] = '<span>💣</span>';
+                                $content[] = '</div>';
+
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                            
+                    $content[] = '</div>';
+
+                    $content[] = '<div class="ays-pb-dicount-wrap-box ays-pb-dicount-wrap-button-box">';
+                        $content[] = '<a href="https://ays-pro.com/wordpress/popup-box?utm_source=dashboard&utm_medium=popup-free&utm_campaign=sale-banner-30" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . esc_html__( 'Buy Now !', "ays-popup-box" ) . '</a>';
+                        $content[] = '<span >One-time payment</span>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+            $content[] = '</div>';
+
+            $content = implode('', $content);
+            echo html_entity_decode( esc_html($content) );
+        }
+    }
+
+    public static function check_user_capability(){
+        return current_user_can( 'manage_options' ) && is_user_logged_in();
+    }
+
+    public static function ays_pb_is_elementor_editor_active() {
+        if ( isset($_GET['action']) && $_GET['action'] == 'elementor' ) {
+            $is_elementor = true;
+        } elseif ( isset($_REQUEST['elementor-preview']) && $_REQUEST['elementor-preview'] != '' ) {
+            $is_elementor = true;
+        } else {
+            $is_elementor = false;
+        }
+
+        if (!$is_elementor) {
+            $is_elementor = ( isset($_REQUEST['action']) && $_REQUEST['action'] == 'elementor_ajax' ) ? true : false;
+        }
+
+        return $is_elementor;
+    }
+
+      // AYS Popup Box License Banner
+    public function ays_pb_discounted_licenses_banner_message($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+
+            $date = time() + (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS);
+            $now_date = date('M d, Y H:i:s', $date);
+
+            $start_date = strtotime('2025-09-08');
+            $end_date = strtotime('2025-09-30');
+            $diff_end = $end_date - $date;
+
+            $style_attr = '';
+            if( $diff_end < 0 ){
+                $style_attr = 'style="display:none;"';
+            }
+
+            $total_licenses = 50;
+            $progression_pattern = array(2, 3, 1, 4, 2, 3, 1, 3, 2, 4, 1, 2, 3, 1, 2, 3, 4, 1, 2, 1, 2, 3);
+            $days_passed = floor(($date - $start_date) / (24 * 60 * 60));
+            $used_licenses = 0;
+
+            for ($i = 0; $i < min($days_passed, count($progression_pattern)); $i++) {
+                $used_licenses += $progression_pattern[$i];
+            }
+            $used_licenses = min($used_licenses, $total_licenses);
+            $remaining_licenses = $total_licenses - $used_licenses;
+            $progress_percentage = ($used_licenses / $total_licenses) * 100;
+
+            $cta_button_link = esc_url('https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=popup-free&utm_campaign=ays-pb-license-banner-' . AYS_PB_NAME_VERSION);
+
+            $content[] = '<div id="ays-pb-progress-banner-main" class="ays-pb-progress-banner-main ays_pb_dicount_info ays-pb-admin-notice notice notice-success is-dismissible" >';
+                $content[] = '<div class="ays-pb-progress-banner-content">';
+                    $content[] = '<div class="ays-pb-progress-banner-left">';
+                        $content[] = '<div class="ays-pb-progress-banner-icon">';
+                            $content[] = '<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M1.33325 22.6668L11.9999 13.3335L33.3333 14.6668L34.6666 36.0002L25.3333 46.6668C25.3333 46.6668 25.3346 38.6682 17.3333 30.6668C9.33192 22.6655 1.33325 22.6668 1.33325 22.6668Z" fill="#A0041E"/>
+                                            <path d="M1.29739 46.6665C1.29739 46.6665 1.24939 36.0278 5.27739 31.9998C9.30539 27.9718 20.0001 28.2492 20.0001 28.2492C20.0001 28.2492 19.9987 38.6665 15.9987 42.6665C11.9987 46.6665 1.29739 46.6665 1.29739 46.6665Z" fill="#FFAC33"/>
+                                            <path d="M11.9986 41.3332C14.9441 41.3332 17.3319 38.9454 17.3319 35.9998C17.3319 33.0543 14.9441 30.6665 11.9986 30.6665C9.0531 30.6665 6.66528 33.0543 6.66528 35.9998C6.66528 38.9454 9.0531 41.3332 11.9986 41.3332Z" fill="#FFCC4D"/>
+                                            <path d="M47.9986 0C47.9986 0 34.6653 0 18.6653 13.3333C10.6653 20 10.6653 32 13.3319 34.6667C15.9986 37.3333 27.9986 37.3333 34.6653 29.3333C47.9986 13.3333 47.9986 0 47.9986 0Z" fill="#55ACEE"/>
+                                            <path d="M35.9987 6.6665C33.8347 6.6665 31.9814 7.96117 31.144 9.81317C31.8134 9.5105 32.5507 9.33317 33.332 9.33317C36.2774 9.33317 38.6654 11.7212 38.6654 14.6665C38.6654 15.4478 38.488 16.1852 38.1867 16.8532C40.0387 16.0172 41.332 14.1638 41.332 11.9998C41.332 9.0545 38.944 6.6665 35.9987 6.6665Z" fill="black"/>
+                                            <path d="M10.6667 37.3332C10.6667 37.3332 10.6667 31.9998 12.0001 30.6665C13.3334 29.3332 29.3347 16.0012 30.6667 17.3332C31.9987 18.6652 18.6654 34.6665 17.3321 35.9998C15.9987 37.3332 10.6667 37.3332 10.6667 37.3332Z" fill="#A0041E"/>
+                                            </svg>';
+                        $content[] = '</div>';
+                        $content[] = '<div class="ays-pb-progress-banner-text">';
+                            $content[] = '<h2 class="ays-pb-progress-banner-title">' . sprintf( __('Get the Pro Version of %s Popup Box%s – 20%% OFF', 'ays-popup-box'), '<a href="'. $cta_button_link .'" target="_blank">', '</a>' ) . '</h2>';
+                            $content[] = '<p class="ays-pb-progress-banner-subtitle">' . __('Unlock advanced features + 7-Day Free Trial', 'ays-popup-box') . '</p>';
+                        $content[] = '</div>';
+                    $content[] = '</div>';
+                    
+                    $content[] = '<div class="ays-pb-progress-banner-center">';
+                        $content[] = '<div class="ays-pb-progress-banner-coupon">';
+                            $content[] = '<div class="ays-pb-progress-banner-coupon-box" onclick="pbCopyToClipboard(\'FREE2PRO20\')" title="' . __('Click to copy', 'ays-popup-box') . '">';
+                                $content[] = '<span class="ays-pb-progress-banner-coupon-text">FREE2PRO20</span>';
+                                $content[] = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" class="ays-pb-progress-banner-copy-icon">';
+                                    $content[] = '<path d="M13.5 2.5H6.5C5.67 2.5 5 3.17 5 4V10C5 10.83 5.67 11.5 6.5 11.5H13.5C14.33 11.5 15 10.83 15 10V4C15 3.17 14.33 2.5 13.5 2.5ZM13.5 10H6.5V4H13.5V10ZM2.5 6.5V12.5C2.5 13.33 3.17 14 4 14H10V12.5H4V6.5H2.5Z" fill="white"/>';
+                                $content[] = '</svg>';
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                        
+                        $content[] = '<div class="ays-pb-progress-banner-progress" ' . $style_attr . '>';
+                            $content[] = '<p class="ays-pb-progress-banner-progress-text">' . __('Only', 'ays-popup-box') . ' <span id="pb-remaining-licenses">' . $remaining_licenses . '</span> ' . __('of 50 discounted licenses left', 'ays-popup-box') . '</p>';
+                            $content[] = '<div class="ays-pb-progress-banner-progress-bar" >';
+                                $content[] = '<div class="ays-pb-progress-banner-progress-fill" id="pb-progress-fill" style="width: ' . $progress_percentage . '%;"></div>';
+                            $content[] = '</div>';
+                        $content[] = '</div>';
+                    $content[] = '</div>';
+                    
+                    $content[] = '<div class="ays-pb-progress-banner-right">';
+                        $content[] = '<a href="'. $cta_button_link .'" class="ays-pb-progress-banner-upgrade" target="_blank">';
+                        $content[] = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">';
+                            $content[] = '<path d="M14.6392 6.956C14.5743 6.78222 14.4081 6.66667 14.2223 6.66667H8.85565L11.9512 0.648C12.0485 0.458667 11.9983 0.227111 11.8308 0.0955556C11.7499 0.0315556 11.6525 0 11.5556 0C11.4521 0 11.3485 0.0364444 11.2654 0.108L8.00009 2.928L1.48765 8.55244C1.3472 8.67378 1.29653 8.86978 1.36142 9.04356C1.42631 9.21733 1.59209 9.33333 1.77787 9.33333H7.14454L4.04898 15.352C3.95165 15.5413 4.00187 15.7729 4.16942 15.9044C4.25031 15.9684 4.34765 16 4.44453 16C4.54809 16 4.65165 15.9636 4.73476 15.892L8.00009 13.072L14.5125 7.44756C14.6534 7.32622 14.7036 7.13022 14.6392 6.956Z" fill="white"/>';
+                        $content[] = '</svg>';
+                         $content[] = ' ' . __('Upgrade Now', 'ays-popup-box');
+                        $content[] = '</a>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+                
+                if( current_user_can( 'manage_options' ) ){
+                $content[] = '<div id="ays-pb-dismiss-buttons-content">';
+                    $content[] = '<form action="" method="POST" style="position: absolute; bottom: 0; right: 0; color: #fff;">';
+                            $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn" style="color: darkgrey; font-size: 11px;">'. __( "Dismiss ad", 'ays-popup-box' ) .'</button>';
+                            $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner' ,  AYS_PB_NAME . '-sale-banner' );
+                    $content[] = '</form>';
+                $content[] = '</div>';
+                }
+            $content[] = '</div>';
+
+            // AYS Popup Box Pro Banner Styles
+            $content[] = '<style id="ays-pb-progress-banner-styles-inline-css">';
+            $content[] = '
+                .ays-pb-progress-banner-main {
+                    background: linear-gradient(135deg, #6344ED 0%, #8C2ABE 100%);
+                    padding: 20px 30px;
+                    border-radius: 16px;
+                    color: white;
+                    position: relative;
+                    margin: 20px 0;
+                    box-shadow: 0 8px 32px rgba(99, 68, 237, 0.3);
+                    border: 0;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-content {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 30px;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-left {
+                    display: flex;
+                    align-items: center;
+                    gap: 20px;
+                    flex: 1;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-center {
+                    display: flex;
+                    align-items: center;
+                    gap: 15px;
+                    flex: 1;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-right {
+                    display: flex;
+                    align-items: center;
+                    gap: 20px;
+                    flex-shrink: 0;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-icon {
+                    font-size: 32px;
+                    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.2));
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-title {
+                    font-size: 21px;
+                    font-weight: 700;
+                    margin: 0 0 8px 0;
+                    line-height: 1.2;
+                    color: #fff;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-title a {
+                    text-decoration: underline;
+                    color: #fff;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-subtitle {
+                    font-size: 16px;
+                    margin: 0;
+                    opacity: 0.9;
+                    font-weight: 400;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-coupon {
+                    margin-bottom: 5px;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-coupon-box {
+                    border: 2px dotted rgba(255, 255, 255, 0.6);
+                    padding: 8px 16px;
+                    border-radius: 8px;
+                    background: rgba(255, 255, 255, 0.1);
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    backdrop-filter: blur(10px);
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-coupon-box:hover {
+                    background: rgba(255, 255, 255, 0.2);
+                    border-color: rgba(255, 255, 255, 0.8);
+                    transform: translateY(-1px);
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-coupon-text {
+                    font-size: 16px;
+                    font-weight: 700;
+                    letter-spacing: 1px;
+                    color: #fff;
+                    font-family: monospace;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-copy-icon {
+                    opacity: 0.8;
+                    transition: opacity 0.3s ease;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-coupon-box:hover .ays-pb-progress-banner-copy-icon {
+                    opacity: 1;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-progress {
+                    text-align: center;
+                    width: 100%;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-progress-text {
+                    font-size: 14px;
+                    margin: 0 0 10px 0;
+                    opacity: 0.9;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-progress-bar {
+                    width: 300px;
+                    height: 10px;
+                    background: rgba(255, 255, 255, 0.2);
+                    border-radius: 4px;
+                    overflow: hidden;
+                    margin: 0 auto;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-progress-fill {
+                    height: 100%;
+                    background: linear-gradient(90deg, #4ADE80 0%, #22C55E 100%);
+                    border-radius: 4px;
+                    transition: width 0.8s ease;
+                    width: 70%;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-upgrade {
+                    background: linear-gradient(135deg, #F59E0B 0%, #F97316 100%);
+                    color: white;
+                    border: none;
+                    padding: 12px 24px;
+                    border-radius: 8px;
+                    font-size: 16px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+                    text-decoration: none;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+
+                .ays-pb-progress-banner-main .ays-pb-progress-banner-upgrade:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.6);
+                    text-decoration: none;
+                    color: white;
+                }
+
+                .ays-pb-progress-banner-main .notice-dismiss:before {
+                    color: #fff;
+                }
+
+                /* Copy notification */
+                .ays-pb-copy-notification {
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(0, 0, 0, 0.8);
+                    color: white;
+                    padding: 12px 24px;
+                    border-radius: 8px;
+                    font-size: 14px;
+                    z-index: 10000;
+                    opacity: 0;
+                    transition: opacity 0.3s ease;
+                }
+
+                .ays-pb-copy-notification.show {
+                    opacity: 1;
+                }
+
+                @media (max-width: 1400px) {
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-center {
+                        flex-direction: column;
+                    }
+                }
+
+                @media (max-width: 1200px) {
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-content {
+                        flex-direction: column;
+                        gap: 20px;
+                    }
+
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-left {
+                        width: 100%;
+                        justify-content: center;
+                        text-align: center;
+                        flex-direction: column;
+                    }
+
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-center {
+                        width: 100%;
+                    }
+
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-right {
+                        width: 100%;
+                        justify-content: center;
+                    }
+                }
+
+                @media (max-width: 768px) {
+                    #ays-pb-progress-banner-main {
+                        display: none !important;
+                    }
+
+                    .ays-pb-progress-banner-main {
+                        padding: 15px 20px;
+                        margin: 15px 0;
+                    }
+                    
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-title {
+                        font-size: 18px;
+                    }
+                    
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-subtitle {
+                        font-size: 14px;
+                    }
+                    
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-progress-bar {
+                        width: 100%;
+                        max-width: 280px;
+                    }
+                    
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-upgrade {
+                        padding: 10px 20px;
+                        font-size: 14px;
+                    }
+                }
+
+                @media (max-width: 480px) {
+                    .ays-pb-progress-banner-main {
+                        padding: 12px 15px;
+                    }
+                    
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-coupon-text {
+                        font-size: 14px;
+                    }
+                    
+                    .ays-pb-progress-banner-main .ays-pb-progress-banner-progress-bar {
+                        max-width: 250px;
+                    }
+                }
+            ';
+
+            $content[] = '</style>';
+
+            $content = implode( '', $content );
+            echo ($content);
+        }
+    }
+    // Back to School top banner
+    public function ays_pb_back_to_school_banner_2026($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+            $pb_cta_button_link = esc_url('https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=popup-free&utm_campaign=back-to-school-sale-banner-' . AYS_PB_NAME_VERSION);
+            $content[] = '<div id="ays-pb-back-to-school-banner-2026" class="ays-pb-back-to-school-banner-2026 ays-pb-admin-notice notice notice-success is-dismissible ays_pb_dicount_info">';
+                $content[] = '<svg class="ays-pb-bts-decoration ays-pb-bts-plane" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4Z"></path></svg>';
+                $content[] = '<svg class="ays-pb-bts-decoration ays-pb-bts-ruler" viewBox="0 0 36 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="1" y="6" width="34" height="9" rx="2"></rect><path d="M8 6v3M14 6v4M20 6v3M26 6v4"></path></svg>';
+                $content[] = '<svg class="ays-pb-bts-decoration ays-pb-bts-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.6 6.6L21.5 9l-5 4.6 1.4 7-5.9-3.5L6.1 20.6l1.4-7L2.5 9l6.9-.4Z"></path></svg>';
+                $content[] = '<svg class="ays-pb-bts-decoration ays-pb-bts-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>';
+                $content[] = '<svg class="ays-pb-bts-decoration ays-pb-bts-wave" viewBox="0 0 96 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 8c8-8 16 8 24 0s16 8 24 0 16 8 24 0 16 8 20 2"></path></svg>';
+                $content[] = '<div class="ays-pb-bts-content">';
+                    $content[] = '<div class="ays-pb-bts-offer">';
+                        $content[] = '<img class="ays-pb-bts-handwritten" src="'. esc_url(AYS_PB_ADMIN_URL . '/images/ays-pb-back-to-school-handwritten.svg') .'" alt="Back to School Sale">';
+                        $content[] = '<span class="ays-pb-bts-dot" aria-hidden="true"></span>';
+                        $content[] = '<span class="ays-pb-bts-discount">'. esc_html__('20% OFF', 'ays-popup-box') .'</span>';
+                    $content[] = '</div>';
+                    $content[] = '<div class="ays-pb-bts-actions">';
+                        $content[] = '<span class="ays-pb-bts-use-code">'. esc_html__('Use code', 'ays-popup-box') .'</span>';
+                        $content[] = '<button type="button" class="ays-pb-bts-coupon" data-coupon="SCHOOL20" aria-label="'. esc_attr__('Copy coupon code SCHOOL20', 'ays-popup-box') .'"><span>SCHOOL20</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 2 2 2"></path></svg></button>';
+                        $content[] = '<a href="'. esc_url($pb_cta_button_link) .'" class="ays-pb-bts-cta" target="_blank" rel="noopener noreferrer">'. esc_html__('Upgrade Now', 'ays-popup-box') .'</a>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+                $content[] = '<div class="ays-pb-bts-dismiss"><form action="" method="POST"><div id="ays-pb-dismiss-buttons-content">';
+                    if( current_user_can( 'manage_options' ) ){
+                        $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn">'. esc_html__('Dismiss ad', 'ays-popup-box') .'</button>';
+                        $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner', AYS_PB_NAME . '-sale-banner', true, false );
+                    }
+                $content[] = '</div></form></div>';
+            $content[] = '</div>';
+            $content[] = '<style id="ays-pb-back-to-school-banner-2026-inline-css">';
+            $content[] = '#ays-pb-back-to-school-banner-2026{box-sizing:border-box;position:relative;isolation:isolate;width:calc(100% - 20px);max-width:none;min-height:112px;margin:20px 20px 16px 0;padding:0 38px;overflow:hidden;border:1px solid #e8dcc9;border-left-width:1px;border-radius:12px;background-color:#fffdf8;background-image:radial-gradient(circle at 1px 1px,rgba(91,72,45,.09) 1px,transparent 1px),radial-gradient(120% 140% at 0 0,rgba(20,75,220,.07),transparent 55%),radial-gradient(120% 140% at 100% 100%,rgba(126,34,206,.09),transparent 55%);background-size:6px 6px,100% 100%,100% 100%;box-shadow:0 10px 30px -18px rgba(76,45,140,.55);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif}.ays-pb-bts-content{position:relative;z-index:2;display:flex;min-height:110px;align-items:center;justify-content:space-between;gap:28px}.ays-pb-bts-offer,.ays-pb-bts-actions{display:flex;align-items:center}.ays-pb-bts-offer{min-width:0;gap:9px}.ays-pb-bts-handwritten{width:280px;max-width:23vw;height:auto;color:#0755df;overflow:visible;flex:0 1 auto}.ays-pb-bts-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#ffc51b;align-self:flex-start;margin-top:27px}.ays-pb-bts-discount{color:#8127df;font-size:38px;font-weight:800;line-height:1;letter-spacing:-1.2px;white-space:nowrap}.ays-pb-bts-actions{flex:0 0 auto;gap:12px}.ays-pb-bts-use-code{color:#5f5b69;font-size:11px;font-weight:600;line-height:1;text-transform:uppercase;letter-spacing:.14em;white-space:nowrap}.ays-pb-bts-coupon{box-sizing:border-box;display:flex;min-height:50px;align-items:center;gap:12px;padding:8px 14px;border:2px dashed rgba(129,39,223,.5);border-radius:10px;background:#fff;color:#1147c8;cursor:pointer;box-shadow:none}.ays-pb-bts-coupon:hover,.ays-pb-bts-coupon:focus{border-color:#8127df;background:rgba(129,39,223,.05);color:#1147c8}.ays-pb-bts-coupon span{font-size:19px;font-weight:700;letter-spacing:.04em}.ays-pb-bts-coupon svg{width:16px;height:16px;color:#8127df}.ays-pb-bts-cta{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:0 27px;border-radius:9px;background:linear-gradient(90deg,#1249e7,#8127df);color:#fff!important;font-size:16px;font-weight:700;text-decoration:none!important;white-space:nowrap;box-shadow:0 8px 18px -8px rgba(91,37,194,.9);transition:transform .15s,box-shadow .15s}.ays-pb-bts-cta:hover,.ays-pb-bts-cta:focus{color:#fff;transform:translateY(-1px);box-shadow:0 10px 20px -8px rgba(91,37,194,.95)}.ays-pb-bts-decoration{position:absolute;z-index:1;pointer-events:none}.ays-pb-bts-plane{top:8px;left:12px;width:24px;color:rgba(129,39,223,.55)}.ays-pb-bts-ruler{bottom:7px;left:24px;width:36px;color:rgba(20,73,230,.35)}.ays-pb-bts-star{top:8px;right:14px;width:19px;color:#ffc51b}.ays-pb-bts-pencil{right:31px;bottom:7px;width:21px;color:rgba(129,39,223,.5);transform:rotate(-12deg)}.ays-pb-bts-wave{bottom:3px;left:50%;width:96px;color:rgba(20,73,230,.22);transform:translateX(-50%)}#ays-pb-back-to-school-banner-2026 .notice-dismiss{top:1px;right:1px;color:#756b82}#ays-pb-back-to-school-banner-2026 .notice-dismiss:before{font-size:18px}.ays-pb-bts-dismiss{position:absolute;right:39px;bottom:0;z-index:3}.ays-pb-bts-dismiss form{margin:0}.ays-pb-bts-dismiss #ays-pb-dismiss-buttons-content .ays-button{height:22px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#777!important;font-size:10px!important;line-height:22px!important;text-decoration:underline;box-shadow:none!important}.ays-pb-bts-copy-notification{position:fixed;top:50%;left:50%;z-index:10000;transform:translate(-50%,-50%);padding:12px 24px;border-radius:8px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;opacity:0;transition:opacity .25s}.ays-pb-bts-copy-notification.ays-pb-bts-show{opacity:1}@media screen and (max-width:1200px){.ays-pb-bts-content{gap:18px}.ays-pb-bts-handwritten{width:225px}.ays-pb-bts-discount{font-size:31px}.ays-pb-bts-actions{gap:8px}.ays-pb-bts-coupon{min-height:44px;padding:7px 10px}.ays-pb-bts-cta{min-height:44px;padding:0 18px;font-size:14px}}@media screen and (max-width:960px){#ays-pb-back-to-school-banner-2026{padding:15px 38px 20px}.ays-pb-bts-content{min-height:90px;flex-wrap:wrap;justify-content:center;gap:12px 24px}.ays-pb-bts-handwritten{max-width:none}.ays-pb-bts-actions{justify-content:center}.ays-pb-bts-dismiss{right:38px}}@media screen and (max-width:600px){#ays-pb-back-to-school-banner-2026{width:calc(100% - 20px);margin-right:10px;padding:18px 30px 23px 18px}.ays-pb-bts-content{flex-direction:column}.ays-pb-bts-offer{flex-wrap:wrap;justify-content:center}.ays-pb-bts-handwritten{width:210px}.ays-pb-bts-discount{font-size:28px}.ays-pb-bts-actions{flex-wrap:wrap}.ays-pb-bts-use-code{width:100%;text-align:center}.ays-pb-bts-coupon{min-height:40px}.ays-pb-bts-coupon span{font-size:16px}.ays-pb-bts-cta{min-height:40px}.ays-pb-bts-plane,.ays-pb-bts-ruler,.ays-pb-bts-pencil,.ays-pb-bts-wave{display:none}.ays-pb-bts-dismiss{right:30px}}';
+            $content[] = '</style>';
+            $content[] = '<script>
+                (function() {
+                    "use strict";
+                    function initBackToSchoolBanner() {
+                        var banner = document.getElementById("ays-pb-back-to-school-banner-2026");
+                        if (!banner) {
+                            return;
+                        }
+                        var couponButton = banner.querySelector(".ays-pb-bts-coupon");
+                        if (!couponButton) {
+                            return;
+                        }
+                        couponButton.addEventListener("click", function() {
+                            var couponCode = couponButton.getAttribute("data-coupon");
+                            var textarea = document.createElement("textarea");
+                            textarea.value = couponCode;
+                            textarea.style.position = "fixed";
+                            textarea.style.opacity = "0";
+                            document.body.appendChild(textarea);
+                            textarea.focus();
+                            textarea.select();
+                            try {
+                                document.execCommand("copy");
+                                showCopyNotification();
+                            } catch (error) {
+                                // Keep the banner usable when clipboard access is unavailable.
+                            }
+                            document.body.removeChild(textarea);
+                        });
+                    }
+                    function showCopyNotification() {
+                        var notification = document.createElement("div");
+                        notification.className = "ays-pb-bts-copy-notification";
+                        notification.textContent = "'. esc_js(__('Coupon code copied', 'ays-popup-box')) .'";
+                        document.body.appendChild(notification);
+                        setTimeout(function() {
+                            notification.classList.add("ays-pb-bts-show");
+                        }, 10);
+                        setTimeout(function() {
+                            notification.classList.remove("ays-pb-bts-show");
+                            setTimeout(function() {
+                                if (notification.parentNode) {
+                                    notification.parentNode.removeChild(notification);
+                                }
+                            }, 250);
+                        }, 2000);
+                    }
+                    if (document.readyState === "loading") {
+                        document.addEventListener("DOMContentLoaded", initBackToSchoolBanner);
+                    } else {
+                        initBackToSchoolBanner();
+                    }
+                })();
+            </script>';
+
+            echo implode('', $content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static banner markup; dynamic values are escaped above.
+        }
+    }
+
+    // Popup Footer Blue Banner Sale 20%
+    public function ays_pb_footer_sale_banner_2026($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+
+            $popup_cta_button_link = esc_url('https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=popup-free&utm_campaign=private-offer-20-off-' . AYS_PB_NAME_VERSION);
+
+            $content[] = '
+                <div class="ays-pb-footer-banner-bottom-banner-wrapper" style="display: none;">
+                    <div class="ays-pb-footer-banner-bottom-banner-container">
+                        <div class="ays-pb-footer-banner-bottom-banner-content">
+                            <div class="ays-pb-footer-banner-bottom-banner-inner">
+                                <div class="ays-pb-footer-banner-bottom-banner-left">
+                                    <div class="ays-pb-footer-banner-bottom-banner-icon">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 7v14"></path>
+                                            <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"></path>
+                                            <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"></path>
+                                            <rect x="3" y="7" width="18" height="4" rx="1"></rect>
+                                        </svg>
+                                    </div>
+                                    <span class="ays-pb-footer-banner-bottom-banner-title">'. esc_html__('Popup Box Pro', 'ays-popup-box') .'</span>
+                                </div>
+                                <span class="ays-pb-footer-banner-bottom-banner-separator"></span>
+                                <span class="ays-pb-footer-banner-bottom-banner-discount">'. esc_html__('20% Off', 'ays-popup-box') .'</span>
+                                <div class="ays-pb-footer-banner-bottom-banner-code" onclick="aysPbFooterBannerCopyToClipboard()" title="'. esc_html__('Copy Coupon Code', 'ays-popup-box') .'">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                                        <path d="M13 5v2"></path>
+                                        <path d="M13 17v2"></path>
+                                        <path d="M13 11v2"></path>
+                                    </svg>
+                                    <span>POPUP20OFF</span>
+                                    <button type="button" class="ays-pb-footer-banner-bottom-banner-copy" aria-label="'. esc_html__('Copy Coupon Code', 'ays-popup-box') .'">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <button type="button" class="ays-pb-footer-banner-bottom-banner-cta">
+                                    '. esc_html__('Get Deal', 'ays-popup-box') .'
+                                </button>
+                                <button type="button" class="ays-pb-footer-banner-bottom-banner-close" aria-label="'. esc_html__('Close popup', 'ays-popup-box') .'">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M18 6 6 18"></path>
+                                        <path d="m6 6 12 12"></path>
+                                    </svg>
+                                </button>
+                                    </div>
+                        </div>
+                    </div>
+                </div>';
+
+            $content[] = '<style id="ays-pb-progress-banner-styles-inline-css">';
+
+            $content[] = '@keyframes ays-pro-slide-up{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:translateY(0)}}@keyframes ays-pro-slide-down{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(24px)}}.ays-pb-footer-banner-bottom-banner-wrapper{position:fixed;bottom:0;left:0;right:0;z-index:9999;padding:0 16px 28px;text-align:center;animation:.45s cubic-bezier(.16,1,.3,1) forwards ays-pro-slide-up}.ays-pb-footer-banner-bottom-banner-wrapper.ays-pro-banner-closing{animation:.32s cubic-bezier(.16,1,.3,1) forwards ays-pro-slide-down}.ays-pb-footer-banner-bottom-banner-container{display:inline-block;max-width:100%;border-radius:16px;background:linear-gradient(90deg,#2f6bff 0,#3e7bff 100%);box-shadow:0 20px 40px -15px rgba(47,107,255,.55),0 8px 20px -10px rgba(47,107,255,.35);overflow:hidden}.ays-pb-footer-banner-bottom-banner-content,.ays-pb-footer-banner-bottom-banner-inner,.ays-pb-footer-banner-bottom-banner-left,.ays-pb-footer-banner-bottom-banner-code{display:flex;align-items:center}.ays-pb-footer-banner-bottom-banner-inner{gap:16px;padding:8px 14px 8px 10px;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}.ays-pb-footer-banner-bottom-banner-left{gap:14px}.ays-pb-footer-banner-bottom-banner-icon{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff}.ays-pb-footer-banner-bottom-banner-icon svg{width:24px;height:24px}.ays-pb-footer-banner-bottom-banner-title,.ays-pb-footer-banner-bottom-banner-discount{font-size:17px;font-weight:600;line-height:1.25;letter-spacing:0;white-space:nowrap;color:#fff}.ays-pb-footer-banner-bottom-banner-separator{display:block;width:1px;height:24px;background:rgba(255,255,255,.4)}.ays-pb-footer-banner-bottom-banner-code{gap:6px;border:1px dashed rgba(255,255,255,.7);border-radius:999px;padding:6px 9px;color:#fff;cursor:pointer;transition:background-color .15s,border-color .15s}.ays-pb-footer-banner-bottom-banner-code:hover{background:rgba(255,255,255,.1);border-color:#fff}.ays-pb-footer-banner-bottom-banner-code>svg,.ays-pb-footer-banner-bottom-banner-code button svg{width:16px;height:16px}.ays-pb-footer-banner-bottom-banner-code span{font-size:14px;font-weight:600;line-height:1;letter-spacing:.05em;color:#fff}.ays-pb-footer-banner-bottom-banner-copy,.ays-pb-footer-banner-bottom-banner-close{display:flex;align-items:center;justify-content:center;margin:0;padding:0;background:transparent;border:0;color:rgba(255,255,255,.9);cursor:pointer;box-shadow:none;transition:color .15s,background-color .15s}.ays-pb-footer-banner-bottom-banner-copy:hover,.ays-pb-footer-banner-bottom-banner-close:hover{color:#fff;background:transparent}.ays-pb-footer-banner-bottom-banner-wrapper .ays-pb-footer-banner-bottom-banner-cta{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 20px;border:0;border-radius:999px;background:#fff;color:#2f6bff;font-size:15px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:background-color .15s,transform .15s}.ays-pb-footer-banner-bottom-banner-wrapper .ays-pb-footer-banner-bottom-banner-cta:hover{background:rgba(255,255,255,.95);color:#2f6bff;transform:translateY(-1px)}.ays-pb-footer-banner-bottom-banner-close{width:22px;height:22px;margin-left:2px}.ays-pb-footer-banner-bottom-banner-close svg{width:20px;height:20px}.ays-pb-footer-banner-copy-notification{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;z-index:10000;opacity:0;transition:opacity .3s}.ays-pb-footer-banner-copy-notification.show{opacity:1}@media (max-width:768px){.ays-pb-footer-banner-bottom-banner-wrapper{display:none}}';
+            $content[] = '</style>';
+
+            $content[] = '<script>';
+
+            $content[] = "
+            /**
+             * Footer Banner JavaScript - ES5 Compatible
+             * With delayed popup and visit tracking
+             */
+            
+            (function() {
+              'use strict';
+              
+              // Configuration
+              var STORAGE_KEY = 'ays_pb_footer_banner_data';
+              var POPUP_RULES = [
+                { visit: 1, delay: 10000 },   // 1st visit: 10 seconds
+                { visit: 2, delay: 10000 },   // 2nd visit: 10 seconds
+                { visit: 3, delay: 15000 },   // 3th visit: 15 seconds
+                { visit: 4, delay: 15000 },   // 4th visit: 15 seconds
+                { visit: 5, delay: 20000 },   // 5th visit: 20 seconds
+                { visit: 7, delay: 20000 },   // 7th visit: 20 seconds
+                { visit: 10, delay: 30000 }   // 10th visit: 30 seconds
+              ];
+              var MAX_SHOWS_PER_DAY = 7;
+              
+              // Wait for DOM to be ready
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initBanner);
+              } else {
+                initBanner();
+              }
+              
+              function initBanner() {
+                var banner = document.querySelector('.ays-pb-footer-banner-bottom-banner-wrapper');
+                var closeButton = document.querySelector('.ays-pb-footer-banner-bottom-banner-close');
+                var ctaButton = document.querySelector('.ays-pb-footer-banner-bottom-banner-cta');
+                
+                if (!banner) {
+                  return;
+                }
+                
+                // Hide banner initially
+                banner.style.display = 'none';
+                
+                // Get or initialize banner data
+                var bannerData = getBannerData();
+                
+                // Check if we need to reset daily data
+                if (shouldResetData(bannerData.lastResetDate)) {
+                  bannerData = resetDailyData();
+                }
+                
+                // Increment visit count
+                bannerData.visitCount++;
+                saveBannerData(bannerData);
+                
+                // Check if banner should be shown
+                var shouldShow = shouldShowBanner(bannerData);
+                
+                if (shouldShow.show) {
+                  // Show banner after delay
+                  setTimeout(function() {
+                    banner.style.display = 'block';
+                    
+                    // Increment show count
+                    bannerData.showCount++;
+                    saveBannerData(bannerData);
+                  }, shouldShow.delay);
+                }
+                
+                // Close button handler
+                if (closeButton) {
+                  closeButton.addEventListener('click', function() {
+                    closeBanner(banner);
+                  });
+                }
+                
+                // CTA button handler
+                if (ctaButton) {
+                  ctaButton.addEventListener('click', function() {
+                    window.open('https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=popup-free&utm_campaign=private-offer-20-off-". AYS_PB_NAME_VERSION ."', '_blank');
+                    // Optionally close banner after click
+                    closeBanner(banner);
+                  });
+                }
+              }
+              
+              /**
+               * Get banner data from localStorage
+               */
+              function getBannerData() {
+                try {
+                  var data = localStorage.getItem(STORAGE_KEY);
+                  if (data) {
+                    return JSON.parse(data);
+                  }
+                } catch (e) {
+                  // localStorage not available or parsing error
+                }
+                
+                // Return default data
+                return {
+                  visitCount: 0,
+                  showCount: 0,
+                  lastResetDate: getTodayDate()
+                };
+              }
+              
+              /**
+               * Save banner data to localStorage
+               */
+              function saveBannerData(data) {
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                } catch (e) {
+                  // localStorage not available
+                }
+              }
+              
+              /**
+               * Check if data should be reset (new day)
+               */
+              function shouldResetData(lastResetDate) {
+                var today = getTodayDate();
+                return lastResetDate !== today;
+              }
+              
+              /**
+               * Reset daily data
+               */
+              function resetDailyData() {
+                var newData = {
+                  visitCount: 0,
+                  showCount: 0,
+                  lastResetDate: getTodayDate()
+                };
+                saveBannerData(newData);
+                return newData;
+              }
+              
+              /**
+               * Get today's date as string (YYYY-MM-DD)
+               */
+              function getTodayDate() {
+                var date = new Date();
+                var year = date.getFullYear();
+                var month = String(date.getMonth() + 1).padStart(2, '0');
+                var day = String(date.getDate()).padStart(2, '0');
+                return year + '-' + month + '-' + day;
+              }
+              
+              /**
+               * Check if banner should be shown based on rules
+               */
+              function shouldShowBanner(bannerData) {
+                // Check if already shown max times today
+                if (bannerData.showCount >= MAX_SHOWS_PER_DAY) {
+                  return { show: false, delay: 0 };
+                }
+                
+                // Check visit count against rules
+                for (var i = 0; i < POPUP_RULES.length; i++) {
+                  var rule = POPUP_RULES[i];
+                  if (bannerData.visitCount === rule.visit) {
+                    return { show: true, delay: rule.delay };
+                  }
+                }
+                
+                return { show: false, delay: 0 };
+              }
+              
+              /**
+               * Close banner with animation
+               */
+              function closeBanner(banner) {
+                if (!banner) {
+                  return;
+                }
+                
+                // Add closing animation class
+                banner.classList.add('ays-pro-banner-closing');
+                
+                // Wait for animation to complete
+                setTimeout(function() {
+                  banner.style.display = 'none';
+                }, 400);
+              }
+              
+              // Polyfill for String.padStart (for older browsers)
+              if (!String.prototype.padStart) {
+                String.prototype.padStart = function(targetLength, padString) {
+                  targetLength = targetLength >> 0;
+                  padString = String(typeof padString !== 'undefined' ? padString : ' ');
+                  if (this.length >= targetLength) {
+                    return String(this);
+                  } else {
+                    targetLength = targetLength - this.length;
+                    if (targetLength > padString.length) {
+                      padString += padString.repeat(targetLength / padString.length);
+                    }
+                    return padString.slice(0, targetLength) + String(this);
+                  }
+                };
+              }
+            })();
+            
+            function aysPbFooterBannerCopyToClipboard() {
+                var textarea = document.createElement('textarea');
+                textarea.value = 'POPUP20OFF';
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                
+                textarea.select();
+                textarea.setSelectionRange(0, 99999);
+                
+                try {
+                    document.execCommand('copy');
+                    aysPbFooterBannerShowCopyNotification('". esc_html__('Coupon code copied', 'ays-popup-box') ."');
+                } catch (err) {
+                    console.error('Failed to copy text: ', err);
+                }
+                
+                document.body.removeChild(textarea);
+            }
+
+            function aysPbFooterBannerShowCopyNotification(message) {
+                var existingNotification = document.querySelector('.ays-pb-footer-banner-copy-notification');
+                if (existingNotification) {
+                    document.body.removeChild(existingNotification);
+                }
+                
+                var notification = document.createElement('div');
+                notification.className = 'ays-pb-footer-banner-copy-notification';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(function() {
+                    notification.classList.add('show');
+                }, 10);
+                
+                setTimeout(function() {
+                    notification.classList.remove('show');
+                    setTimeout(function() {
+                        if (notification.parentNode) {
+                            document.body.removeChild(notification);
+                        }
+                    }, 300);
+                }, 2000);
+            }";
+
+            $content[] = '</script>';
+
+            $content = implode( '', $content );
+            echo ($content);
+        }
+    }
+
+    public static function ays_pb_allowed_html() {
+        $additionalAllowedTags = wp_kses_allowed_html('post');
+        return array_merge(
+            $additionalAllowedTags,
+            array(
+                'div' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'style'                 => true,
+                    'data-*'                => true,
+                    'aria-selected'         => true,
+                ),
+                'svg' => array(
+                    'class'                 => true,
+                    'width'                 => true,
+                    'height'                => true,
+                    'viewBox'               => true,
+                    'viewbox'               => true,
+                    'xmlns'                 => true,
+                    'fill'                  => true,
+                ),
+                'path' => array(
+                    'class'                 => true,
+                    'd'                     => true,
+                    'fill'                  => true,
+                    'fill-rule'             => true,
+                    'clip-rule'             => true,
+                    'stroke-width'          => true,
+                    'stroke-linecap'        => true,
+                ),
+                'circle'                    => array(
+                    'style'                 => true,
+                    'id'                    => true,
+                    'class'                 => true,
+                    'r'                     => true,
+                    'cx'                    => true,
+                    'cy'                    => true,
+                ),
+                'rect' => array(
+                    'class'                 => true,
+                    'x'                     => true,
+                    'y'                     => true,
+                    'width'                 => true,
+                    'height'                => true,
+                    'rx'                    => true,
+                    'fill'                  => true,
+                    'stroke'                => true,
+                    'style'                 => true,
+                    'transform'             => true,
+                ),
+                'defs' => array(
+                    'class'                 => true,
+                    'width'                 => true,
+                    'height'                => true,
+                    'fill'                  => true,
+                    'style'                 => true,
+                ),
+                'pattern' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'width'                 => true,
+                    'height'                => true,
+                    'patternContentUnits'   => true,
+                    'patterncontentunits'   => true,
+                    'style'                 => true,
+                ),
+                'use' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'xlink'                 => true,
+                    'xlink:href'            => true,
+                    'transform'             => true,
+                    'style'                 => true,
+                ),
+                'image' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'xlink'                 => true,
+                    'xlink:href'            => true,
+                    'width'                 => true,
+                    'height'                => true,
+                    'style'                 => true,
+                ),
+                'video' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'controls'              => true,
+                    'style'                 => true,
+                ),
+                'source' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'src'                   => true,
+                    'style'                 => true,
+                ),
+                'form' => array(
+                    'name'                  => true,
+                    'id'                    => true,
+                    'action'                => true,
+                    'method'                => true,
+                    'data-*'                => true,
+                    'style'                 => true,
+                ),
+                'input' => array(
+                    'id'                    => true,
+                    'name'                  => true,
+                    'class'                 => true,
+                    'type'                  => true,
+                    'value'                 => true,
+                    'size'                  => true,
+                    'required'              => true,
+                    'readonly'              => true,
+                    'data-*'                => true,
+                    'style'                 => true,
+                ),
+                'select' => array(
+                    'id'                    => true,
+                    'name'                  => true,
+                    'class'                 => true,
+                    'type'                  => true,
+                    'value'                 => true,
+                    'size'                  => true,
+                    'required'              => true,
+                    'readonly'              => true,
+                    'data-*'                => true,
+                    'style'                 => true,
+                ),
+                'option' => array(
+                    'id'                    => true,
+                    'class'                 => true,
+                    'type'                  => true,
+                    'value'                 => true,
+                    'size'                  => true,
+                    'required'              => true,
+                    'readonly'              => true,
+                    'data-*'                => true,
+                    'style'                 => true,
+                ),
+                'progress' => array(
+                    'id'                    => true,
+                    'class'                 => true,
+                    'max'                   => true,
+                    'value'                 => true,
+                    'data-*'                => true,
+                    'style'                 => true,
+                ),
+                'img' => array(
+                    'id'                    => true,
+                    'class'                 => true,
+                    'loading'               => true,
+                    'decoding'              => true,
+                    'src'                   => true,
+                    'sizes'                 => true,
+                    'srcset'                => true,
+                    'width'                 => true,
+                    'height'                => true,
+                ),
+                'a' => array(
+                    'aria-selected'         => true,
+                    'data-*'                => true,
+                    'style'                 => true,
+                    'target'                => true,
+                ),
+            ),
+            $additionalAllowedTags
+        );
+    }
+
+    public static function ays_pb_custom_allowed_html() {
+        $additionalAllowedTags = self::ays_pb_allowed_html();
+        return array_merge(
+            $additionalAllowedTags,
+            array(
+                'iframe' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'width'                 => true,
+                    'height'                => true,
+                    'src'                   => true,
+                    'title'                 => true,
+                    'frameborder'           => true,
+                    'allow'                 => true,
+                    'allowfullscreen'       => true,
+                    'loading'               => true,
+                    'referrerpolicy'        => true,
+                    'style'                 => true,
+                ),
+                'audio' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'controls'              => true,
+                    'autoplay'              => true,
+                    'loop'                  => true,
+                    'muted'                 => true,
+                    'preload'               => true,
+                    'src'                   => true,
+                    'style'                 => true,
+                ),
+                'source' => array(
+                    'src'                   => true,
+                    'type'                  => true,
+                ),
+                'track' => array(
+                    'kind'                  => true,
+                    'src'                   => true,
+                    'srclang'               => true,
+                    'label'                 => true,
+                    'default'               => true,
+                ),
+                'video' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'width'                 => true,
+                    'height'                => true,
+                    'controls'              => true,
+                    'autoplay'              => true,
+                    'loop'                  => true,
+                    'muted'                 => true,
+                    'poster'                => true,
+                    'preload'               => true,
+                    'src'                   => true,
+                    'style'                 => true,
+                ),
+                'picture' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                ),
+                'figure' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'style'                 => true,
+                ),
+                'figcaption' => array(
+                    'class'                 => true,
+                    'id'                    => true,
+                    'style'                 => true,
+                ),
+            ),
+            $additionalAllowedTags
+        );
+    }
+}
