@@ -4,7 +4,7 @@ Donate link: https://popup-plugin.com
 Tags: popup, popups, exit popup, pop up, modal
 Requires at least: 4.0
 Tested up to: 7.2
-Stable tag: 6.5.5
+Stable tag: 6.5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -309,6 +309,9 @@ After clearing the caches, try to check the case with either the **Incognito mod
 
 
 == Changelog ==
+
+= 6.5.6 ( Dec 18, 2026 ) =
+* Added: Current Popup Author First Name message variable on the general settings
 
 = 6.5.5 ( Dec 16, 2026 ) =
 * Added: Post Date message variable on the General Settings page
