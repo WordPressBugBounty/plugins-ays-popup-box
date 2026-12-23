@@ -234,9 +234,148 @@ class Ays_Pb_Data {
                         // $this->ays_pb_footer_sale_banner_2026($ays_popup_box_flag);
                         // $this->ays_pb_halloween_sale_banner_2026($ays_popup_box_flag);
                         // $this->ays_pb_black_friday_sale_banner_2026($ays_popup_box_flag);
+                        $this->ays_pb_christmas_banner_2026($ays_popup_box_flag);
                     // }
                 }
             }
+        }
+    }
+
+    // Christmas Sale top banner
+    public function ays_pb_christmas_banner_2026($ishmar){
+        if($ishmar == 0 ){
+            $content = array();
+            $pb_cta_button_link = esc_url('https://popup-plugin.com/pricing/?utm_source=dashboard&utm_medium=pb-free&utm_campaign=christmas-sale-banner-' . AYS_PB_NAME_VERSION);
+            $pb_coupon_code = 'CHRISTMAS20';
+            $content[] = '<div id="ays-pb-christmas-banner-2026" class="ays-pb-christmas-banner-2026 ays-pb-admin-notice notice notice-success is-dismissible ays_pb_dicount_info" role="region" aria-label="'. esc_attr__('Christmas Sale: 20% off Popup Box by AYS', 'ays-popup-box') .'">';
+                // Hanging ornaments (top-left)
+                $content[] = '<svg class="ays-pb-christmas-banner-2026-ornaments" viewBox="0 0 150 114" aria-hidden="true" focusable="false">';
+                    $content[] = '<defs>';
+                        $content[] = '<radialGradient id="ays-pb-christmas-banner-2026-ball" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFF3D1"></stop><stop offset="0.28" stop-color="#E9C987"></stop><stop offset="0.7" stop-color="#B98A45"></stop><stop offset="1" stop-color="#6E4A1E"></stop></radialGradient>';
+                        $content[] = '<linearGradient id="ays-pb-christmas-banner-2026-cap" x1="0" x2="1"><stop offset="0" stop-color="#8A6430"></stop><stop offset="0.5" stop-color="#F2DCA6"></stop><stop offset="1" stop-color="#8A6430"></stop></linearGradient>';
+                    $content[] = '</defs>';
+                    $content[] = '<g stroke="#D9B878" stroke-opacity=".7" stroke-width=".8"><line x1="26" y1="0" x2="26" y2="30"></line><line x1="62" y1="0" x2="62" y2="52"></line><line x1="98" y1="0" x2="98" y2="22"></line></g>';
+                    $content[] = '<g><rect x="22.5" y="29" width="7" height="5" rx="1" fill="url(#ays-pb-christmas-banner-2026-cap)"></rect><circle cx="26" cy="45" r="12" fill="url(#ays-pb-christmas-banner-2026-ball)"></circle><g fill="none" stroke="#F6E3B4" stroke-opacity=".45" stroke-width=".6"><ellipse cx="26" cy="45" rx="5" ry="12"></ellipse><ellipse cx="26" cy="45" rx="9.5" ry="12"></ellipse></g></g>';
+                    $content[] = '<g><rect x="57" y="51" width="10" height="6" rx="1.2" fill="url(#ays-pb-christmas-banner-2026-cap)"></rect><circle cx="62" cy="76" r="20" fill="url(#ays-pb-christmas-banner-2026-ball)"></circle><g fill="none" stroke="#F6E3B4" stroke-opacity=".45" stroke-width=".7"><ellipse cx="62" cy="76" rx="8" ry="20"></ellipse><ellipse cx="62" cy="76" rx="15" ry="20"></ellipse></g></g>';
+                    $content[] = '<g><rect x="94" y="21" width="8" height="5" rx="1" fill="url(#ays-pb-christmas-banner-2026-cap)"></rect><circle cx="98" cy="40" r="14.5" fill="url(#ays-pb-christmas-banner-2026-ball)"></circle><g fill="none" stroke="#F6E3B4" stroke-opacity=".45" stroke-width=".6"><ellipse cx="98" cy="40" rx="6" ry="14.5"></ellipse><ellipse cx="98" cy="40" rx="11" ry="14.5"></ellipse></g></g>';
+                    $content[] = '<g fill="#E8C98B"><path d="M128 18 l1.4 5.6 5.6 1.4 -5.6 1.4 -1.4 5.6 -1.4 -5.6 -5.6 -1.4 5.6 -1.4z"></path><path d="M118 74 l.8 3.2 3.2 .8 -3.2 .8 -.8 3.2 -.8 -3.2 -3.2 -.8 3.2 -.8z" opacity=".8"></path><path d="M10 82 l.9 3.6 3.6 .9 -3.6 .9 -.9 3.6 -.9 -3.6 -3.6 -.9 3.6 -.9z" opacity=".75"></path></g>';
+                $content[] = '</svg>';
+                // Hanging ornaments (top-right, shown on narrow screens)
+                $content[] = '<svg class="ays-pb-christmas-banner-2026-ornaments-right" viewBox="0 0 150 114" aria-hidden="true" focusable="false">';
+                    $content[] = '<g stroke="#D9B878" stroke-opacity=".7" stroke-width=".8"><line x1="26" y1="0" x2="26" y2="30"></line><line x1="62" y1="0" x2="62" y2="52"></line><line x1="98" y1="0" x2="98" y2="22"></line></g>';
+                    $content[] = '<g><rect x="22.5" y="29" width="7" height="5" rx="1" fill="url(#ays-pb-christmas-banner-2026-cap)"></rect><circle cx="26" cy="45" r="12" fill="url(#ays-pb-christmas-banner-2026-ball)"></circle><g fill="none" stroke="#F6E3B4" stroke-opacity=".45" stroke-width=".6"><ellipse cx="26" cy="45" rx="5" ry="12"></ellipse><ellipse cx="26" cy="45" rx="9.5" ry="12"></ellipse></g></g>';
+                    $content[] = '<g><rect x="57" y="51" width="10" height="6" rx="1.2" fill="url(#ays-pb-christmas-banner-2026-cap)"></rect><circle cx="62" cy="76" r="20" fill="url(#ays-pb-christmas-banner-2026-ball)"></circle><g fill="none" stroke="#F6E3B4" stroke-opacity=".45" stroke-width=".7"><ellipse cx="62" cy="76" rx="8" ry="20"></ellipse><ellipse cx="62" cy="76" rx="15" ry="20"></ellipse></g></g>';
+                    $content[] = '<g><rect x="94" y="21" width="8" height="5" rx="1" fill="url(#ays-pb-christmas-banner-2026-cap)"></rect><circle cx="98" cy="40" r="14.5" fill="url(#ays-pb-christmas-banner-2026-ball)"></circle><g fill="none" stroke="#F6E3B4" stroke-opacity=".45" stroke-width=".6"><ellipse cx="98" cy="40" rx="6" ry="14.5"></ellipse><ellipse cx="98" cy="40" rx="11" ry="14.5"></ellipse></g></g>';
+                    $content[] = '<g fill="#E8C98B"><path d="M128 18 l1.4 5.6 5.6 1.4 -5.6 1.4 -1.4 5.6 -1.4 -5.6 -5.6 -1.4 5.6 -1.4z"></path><path d="M118 74 l.8 3.2 3.2 .8 -3.2 .8 -.8 3.2 -.8 -3.2 -3.2 -.8 3.2 -.8z" opacity=".8"></path><path d="M10 82 l.9 3.6 3.6 .9 -3.6 .9 -.9 3.6 -.9 -3.6 -3.6 -.9 3.6 -.9z" opacity=".75"></path></g>';
+                $content[] = '</svg>';
+                // Scattered sparkles
+                $content[] = '<svg class="ays-pb-christmas-banner-2026-sparkles" viewBox="0 0 1673 114" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">';
+                    $content[] = '<g fill="#E8C98B"><path d="M640 22 l1 4 4 1 -4 1 -1 4 -1 -4 -4 -1 4 -1z" opacity=".7"></path><path d="M905 88 l.8 3.2 3.2 .8 -3.2 .8 -.8 3.2 -.8 -3.2 -3.2 -.8 3.2 -.8z" opacity=".6"></path><path d="M1290 20 l1.2 4.8 4.8 1.2 -4.8 1.2 -1.2 4.8 -1.2 -4.8 -4.8 -1.2 4.8 -1.2z" opacity=".8"></path><path d="M1620 84 l1 4 4 1 -4 1 -1 4 -1 -4 -4 -1 4 -1z" opacity=".7"></path><path d="M1595 26 l.6 2.4 2.4 .6 -2.4 .6 -.6 2.4 -.6 -2.4 -2.4 -.6 2.4 -.6z" opacity=".55"></path></g>';
+                $content[] = '</svg>';
+                $content[] = '<div class="ays-pb-christmas-banner-2026-inner">';
+                    // Left
+                    $content[] = '<div class="ays-pb-christmas-banner-2026-left">';
+                        $content[] = '<div class="ays-pb-christmas-banner-2026-heading">';
+                            $content[] = '<span class="ays-pb-christmas-banner-2026-script"><a href="'. esc_url($pb_cta_button_link) .'" class="ays-pb-christmas-banner-2026-script-link" target="_blank" rel="noopener noreferrer">'. esc_html__('Christmas Sale', 'ays-popup-box') .'</a></span>';
+                            $content[] = '<span class="ays-pb-christmas-banner-2026-product"><a href="'. esc_url($pb_cta_button_link) .'" class="ays-pb-christmas-banner-2026-script-link" target="_blank" rel="noopener noreferrer">'. esc_html__('Popup Box by AYS', 'ays-popup-box') .'</a></span>';
+                        $content[] = '</div>';
+                        $content[] = '<span class="ays-pb-christmas-banner-2026-rule" aria-hidden="true"></span>';
+                        $content[] = '<span class="ays-pb-christmas-banner-2026-off">20% <span>'. esc_html__('OFF', 'ays-popup-box') .'</span></span>';
+                    $content[] = '</div>';
+                    // Middle
+                    $content[] = '<div class="ays-pb-christmas-banner-2026-middle">';
+                        $content[] = '<span class="ays-pb-christmas-banner-2026-label">'. esc_html__('Use coupon code:', 'ays-popup-box') .'</span>';
+                        /* translators: %s: coupon code */
+                        $content[] = '<button type="button" class="ays-pb-christmas-banner-2026-code" data-coupon="'. esc_attr($pb_coupon_code) .'" title="'. esc_attr__('Click to copy', 'ays-popup-box') .'" aria-label="'. esc_attr( sprintf( __('Copy coupon code %s', 'ays-popup-box'), $pb_coupon_code ) ) .'">';
+                            $content[] = '<span class="ays-pb-christmas-banner-2026-code-text">'. esc_html($pb_coupon_code) .'</span>';
+                            $content[] = '<svg class="ays-pb-christmas-banner-2026-copy-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"></rect><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" fill="none" stroke="currentColor" stroke-width="1.7"></path></svg>';
+                            $content[] = '<span class="ays-pb-christmas-banner-2026-toast" role="status" aria-live="polite"></span>';
+                        $content[] = '</button>';
+                    $content[] = '</div>';
+                    // Right
+                    $content[] = '<div class="ays-pb-christmas-banner-2026-right">';
+                        $content[] = '<a class="ays-pb-christmas-banner-2026-cta" href="'. esc_url($pb_cta_button_link) .'" target="_blank" rel="noopener noreferrer">';
+                            $content[] = esc_html__('Get the Deal', 'ays-popup-box');
+                            $content[] = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+                        $content[] = '</a>';
+                    $content[] = '</div>';
+                $content[] = '</div>';
+                $content[] = '<div class="ays-pb-christmas-banner-2026-dismiss"><form action="" method="POST"><div id="ays-pb-dismiss-buttons-content">';
+                    if( current_user_can( 'manage_options' ) ){
+                        $content[] = '<button class="btn btn-link ays-button" name="ays_pb_sale_btn">'. esc_html__('Dismiss ad', 'ays-popup-box') .'</button>';
+                        $content[] = wp_nonce_field( AYS_PB_NAME . '-sale-banner', AYS_PB_NAME . '-sale-banner', true, false );
+                    }
+                $content[] = '</div></form></div>';
+            $content[] = '</div>';
+            $content[] = '<style id="ays-pb-christmas-banner-2026-inline-css">';
+            $content[] = '#ays-pb-christmas-banner-2026,#ays-pb-christmas-banner-2026 *,#ays-pb-christmas-banner-2026 *::before,#ays-pb-christmas-banner-2026 *::after{box-sizing:border-box}#ays-pb-christmas-banner-2026{--ays-pb-christmas-banner-2026-ivory:#FBF1DE;--ays-pb-christmas-banner-2026-gold:#E2C285;--ays-pb-christmas-banner-2026-gold-soft:rgba(226,194,133,.55);--ays-pb-christmas-banner-2026-burgundy:#450D20;position:relative;display:block;width:100%;max-width:none;min-height:114px;container-type:inline-size;container-name:ays-pb-christmas-banner-2026;margin:20px 20px 16px 0;padding:0;overflow:hidden;border:0;border-radius:10px;box-shadow:none;background:radial-gradient(ellipse 60% 140% at 30% 50%,rgba(160,40,70,.35),transparent 70%),linear-gradient(100deg,#450D20 0%,#801A35 55%,#5E1228 100%);font-family:"Jost","Helvetica Neue",Arial,sans-serif;color:var(--ays-pb-christmas-banner-2026-ivory);line-height:1;text-align:left}#ays-pb-christmas-banner-2026::before{content:"";position:absolute;inset:6px;border:1px solid rgba(226,194,133,.22);border-radius:6px;pointer-events:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-ornaments{position:absolute;top:0;left:14px;width:150px;height:114px;pointer-events:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-ornaments-right{display:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-sparkles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-inner{position:relative;z-index:1;height:114px;display:flex;align-items:center;justify-content:space-between;gap:32px;padding:0 56px 0 190px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-left{display:flex;align-items:center;gap:26px;white-space:nowrap}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-heading{display:flex;flex-direction:column;gap:7px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-product{font-size:28px;font-weight:600;letter-spacing:.2px;color:var(--ays-pb-christmas-banner-2026-ivory)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script{font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;font-style:italic;font-weight:500;font-size:25px;letter-spacing:.2px;color:var(--ays-pb-christmas-banner-2026-ivory)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script-link,#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script-link:visited{color:inherit!important;font:inherit;letter-spacing:inherit;text-decoration:none!important;box-shadow:none!important}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script-link:hover,#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script-link:focus{color:inherit!important;text-decoration:underline!important;text-underline-offset:3px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script-link:focus-visible{outline:2px solid var(--ays-pb-christmas-banner-2026-gold);outline-offset:3px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-rule{width:1px;height:52px;background:linear-gradient(transparent,var(--ays-pb-christmas-banner-2026-gold),transparent)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-off{font-weight:600;font-size:62px;letter-spacing:-1px;color:var(--ays-pb-christmas-banner-2026-ivory);text-shadow:0 2px 18px rgba(0,0,0,.25)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-off span{background:linear-gradient(180deg,#F7E2B0 0%,#D7B06A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-middle{display:flex;flex-direction:column;align-items:flex-start;gap:8px;white-space:nowrap}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-label{font-size:12px;font-weight:500;letter-spacing:.6px;color:var(--ays-pb-christmas-banner-2026-gold)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-code{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;gap:12px;padding:12px 18px 12px 22px;border:1px solid var(--ays-pb-christmas-banner-2026-gold-soft);border-radius:10px;background:rgba(69,13,32,.35);cursor:pointer;font-family:"Jost","Helvetica Neue",Arial,sans-serif;font-size:19px;font-weight:600;line-height:1;letter-spacing:3.5px;color:var(--ays-pb-christmas-banner-2026-ivory);transition:border-color .2s ease,background-color .2s ease}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-code:hover{border-color:var(--ays-pb-christmas-banner-2026-gold);background:rgba(69,13,32,.6)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-code:focus-visible{outline:2px solid var(--ays-pb-christmas-banner-2026-gold);outline-offset:3px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-copy-icon{width:17px;height:17px;color:var(--ays-pb-christmas-banner-2026-gold);flex:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);padding:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--ays-pb-christmas-banner-2026-gold);color:var(--ays-pb-christmas-banner-2026-burgundy);font-size:15px;letter-spacing:1.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-code.ays-pb-christmas-banner-2026-copied .ays-pb-christmas-banner-2026-toast{opacity:1;transform:translate(-50%,-50%) scale(1)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta,#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta:visited{display:inline-flex;align-items:center;gap:10px;padding:15px 30px;border-radius:999px;background:linear-gradient(180deg,#F0D9A6 0%,#D8B577 100%);color:var(--ays-pb-christmas-banner-2026-burgundy);font-family:"Jost","Helvetica Neue",Arial,sans-serif;font-size:15px;font-weight:600;line-height:1;letter-spacing:1.8px;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:0 6px 18px rgba(30,4,12,.35),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta svg{width:16px;height:16px;transition:transform .2s ease}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta:hover,#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta:focus{transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 10px 24px rgba(30,4,12,.45),inset 0 1px 0 rgba(255,255,255,.6);color:var(--ays-pb-christmas-banner-2026-burgundy)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta:hover svg{transform:translateX(3px)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta:focus-visible{outline:2px solid var(--ays-pb-christmas-banner-2026-ivory);outline-offset:3px;box-shadow:none}#ays-pb-christmas-banner-2026 .notice-dismiss{top:8px;right:8px;z-index:3}#ays-pb-christmas-banner-2026 .notice-dismiss:before{color:var(--ays-pb-christmas-banner-2026-gold)!important;font-size:18px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-dismiss{position:absolute;right:18px;bottom:8px;z-index:3}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-dismiss form{margin:0}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-dismiss #ays-pb-dismiss-buttons-content .ays-button{height:18px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:rgba(251,241,222,.6)!important;font-size:10px!important;line-height:18px!important;text-decoration:underline;box-shadow:none!important;cursor:pointer}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-dismiss #ays-pb-dismiss-buttons-content .ays-button:hover{color:var(--ays-pb-christmas-banner-2026-ivory)!important}@container ays-pb-christmas-banner-2026 (max-width:1480px){#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-inner{padding:0 36px 0 170px;gap:24px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script{font-size:23px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-product{font-size:25px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-off{font-size:54px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-left{gap:20px}}@container ays-pb-christmas-banner-2026 (max-width:1360px){#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-ornaments{left:4px;width:120px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-inner{padding:0 24px 0 132px;gap:18px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script{font-size:21px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-product{font-size:22px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-off{font-size:46px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-code{font-size:16px;letter-spacing:2.5px;padding:10px 14px 10px 16px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta{padding:13px 22px;font-size:14px}}@container ays-pb-christmas-banner-2026 (max-width:1000px){#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-rule{display:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-left{gap:16px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-heading{gap:5px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-product{font-size:20px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-script{font-size:19px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-off{font-size:40px}}@container ays-pb-christmas-banner-2026 (max-width:960px){#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-ornaments{left:8px;width:96px;height:auto}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-ornaments-right{display:block;position:absolute;top:0;right:28px;width:96px;height:auto;transform:scaleX(-1);pointer-events:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-sparkles{display:none}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-inner{flex-wrap:wrap;height:auto;min-height:114px;align-items:flex-end;align-content:center;justify-content:center;padding:26px 24px 38px;gap:18px 16px;text-align:center}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-left{width:100%;justify-content:center;gap:18px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-heading{align-items:center}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-rule{display:block;height:44px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-middle{align-items:center}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-dismiss{right:50%;transform:translateX(50%)}}@container ays-pb-christmas-banner-2026 (max-width:520px){#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-ornaments{left:4px;width:70px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-ornaments-right{right:22px;width:70px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-inner{flex-direction:column;flex-wrap:nowrap;align-items:center;padding:24px 18px 38px;gap:14px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-left{flex-direction:column;gap:10px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-rule{width:56px;height:1px;background:linear-gradient(90deg,transparent,var(--ays-pb-christmas-banner-2026-gold),transparent)}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-off{font-size:46px}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-middle,#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-right{width:100%;display:flex;flex-direction:column;align-items:center}#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-code,#ays-pb-christmas-banner-2026 .ays-pb-christmas-banner-2026-cta{width:100%;max-width:260px;justify-content:center}}@media screen and (max-width:782px){#ays-pb-christmas-banner-2026{margin:16px 0}}@media (prefers-reduced-motion:reduce){#ays-pb-christmas-banner-2026 *{transition:none!important}}';
+            $content[] = '</style>';
+            $content[] = '<script>
+                (function() {
+                    "use strict";
+                    var copiedText = "'. esc_js(__('Copied!', 'ays-popup-box')) .'";
+                    function fallbackCopy(text) {
+                        var textarea = document.createElement("textarea");
+                        var copied = false;
+                        textarea.value = text;
+                        textarea.setAttribute("readonly", "");
+                        textarea.style.position = "fixed";
+                        textarea.style.opacity = "0";
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        try {
+                            copied = document.execCommand("copy");
+                        } catch (error) {
+                            copied = false;
+                        }
+                        document.body.removeChild(textarea);
+                        return copied;
+                    }
+                    function initChristmasBanner() {
+                        var banner = document.getElementById("ays-pb-christmas-banner-2026");
+                        if (!banner) {
+                            return;
+                        }
+                        var codeButton = banner.querySelector(".ays-pb-christmas-banner-2026-code");
+                        if (!codeButton) {
+                            return;
+                        }
+                        var toast = codeButton.querySelector(".ays-pb-christmas-banner-2026-toast");
+                        var hideTimer = null;
+                        function showCopied() {
+                            if (toast) {
+                                toast.textContent = copiedText;
+                            }
+                            codeButton.classList.add("ays-pb-christmas-banner-2026-copied");
+                            clearTimeout(hideTimer);
+                            hideTimer = setTimeout(function() {
+                                codeButton.classList.remove("ays-pb-christmas-banner-2026-copied");
+                                if (toast) {
+                                    toast.textContent = "";
+                                }
+                            }, 1600);
+                        }
+                        codeButton.addEventListener("click", function() {
+                            var couponCode = codeButton.getAttribute("data-coupon");
+                            if (navigator.clipboard && window.isSecureContext) {
+                                navigator.clipboard.writeText(couponCode).then(showCopied, function() {
+                                    if (fallbackCopy(couponCode)) {
+                                        showCopied();
+                                    }
+                                });
+                            } else if (fallbackCopy(couponCode)) {
+                                showCopied();
+                            }
+                        });
+                    }
+                    if (document.readyState === "loading") {
+                        document.addEventListener("DOMContentLoaded", initChristmasBanner);
+                    } else {
+                        initChristmasBanner();
+                    }
+                })();
+            </script>';
+            echo implode('', $content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static banner markup; dynamic values are escaped above.
         }
     }
 
